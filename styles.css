@@ -1319,3 +1319,7 @@ body.theme-dark .contact .button.light {
 .watsi-line-bottom {
   color: #fde68a !important;
 }
+
+footer .brand img {
+  filter: none !important;
+}
