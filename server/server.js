@@ -84,7 +84,7 @@ const serviciosConfigPath = path.join(root, 'server', '.servicios-config.json');
 const defaultServicios = [
   {
     id: 'srv-1',
-    foto: 'assets/preventa.png',
+    foto: 'assets/srv-meta.png',
     titulo: 'Campañas de Meta Business',
     descripcion: 'Segmentación estratégica y anuncios en Facebook e Instagram para generar prospectos calificados.',
     costo: 'Desde $4,500 MXN / mes',
@@ -93,7 +93,7 @@ const defaultServicios = [
   },
   {
     id: 'srv-2',
-    foto: 'assets/romano.jpg',
+    foto: 'assets/srv-web.png',
     titulo: 'Desarrollo Web',
     descripcion: 'Sitios web, landing pages y portafolios inmobiliarios de alto impacto conectados a tu CRM.',
     costo: 'Desde $8,500 MXN',
@@ -102,7 +102,7 @@ const defaultServicios = [
   },
   {
     id: 'srv-3',
-    foto: 'assets/ventura.jpg',
+    foto: 'assets/srv-content.png',
     titulo: 'Producción de Contenidos',
     descripcion: 'Fotografía, video vertical, recorridos y piezas creativas diseñadas para convertir.',
     costo: 'A medida',

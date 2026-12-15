@@ -175,7 +175,7 @@ const servicesGrid = document.getElementById('services-grid');
 if (servicesGrid) {
   const defaultServices = [
     {
-      foto: 'assets/preventa.png',
+      foto: 'assets/srv-meta.png',
       titulo: 'Campañas de Meta Business',
       descripcion: 'Segmentación estratégica y anuncios en Facebook e Instagram para generar prospectos calificados.',
       costo: 'Desde $4,500 MXN / mes',
@@ -183,7 +183,7 @@ if (servicesGrid) {
       whatsapp: 'https://wa.link/3eb1xh'
     },
     {
-      foto: 'assets/romano.jpg',
+      foto: 'assets/srv-web.png',
       titulo: 'Desarrollo Web',
       descripcion: 'Sitios web, landing pages y portafolios inmobiliarios de alto impacto conectados a tu CRM.',
       costo: 'Desde $8,500 MXN',
@@ -191,7 +191,7 @@ if (servicesGrid) {
       whatsapp: 'https://wa.link/3eb1xh'
     },
     {
-      foto: 'assets/ventura.jpg',
+      foto: 'assets/srv-content.png',
       titulo: 'Producción de Contenidos',
       descripcion: 'Fotografía, video vertical, recorridos y piezas creativas diseñadas para convertir.',
       costo: 'A medida',
