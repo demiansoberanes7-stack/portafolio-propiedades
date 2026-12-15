@@ -1360,3 +1360,7 @@ body.theme-dark .watsi-nav a {
 body.theme-dark .watsi-nav .nav-cta {
   border-color: rgba(10, 10, 10, 0.45) !important;
 }
+
+body.theme-dark .watsi-line-bottom {
+  color: #ffffff !important;
+}
