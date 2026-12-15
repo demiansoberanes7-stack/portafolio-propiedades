@@ -1323,3 +1323,40 @@ body.theme-dark .contact .button.light {
 footer .brand img {
   filter: none !important;
 }
+
+/* White headline, minimalist tab icons, and mode-aware nav drawer */
+.watsi-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.watsi-line-top,
+.watsi-line-bottom {
+  color: #ffffff !important;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28);
+}
+
+.watsi-nav {
+  background: #0a0a0a !important;
+}
+
+.watsi-nav a {
+  color: #ffffff !important;
+}
+
+.watsi-nav .nav-cta {
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+body.theme-dark .watsi-nav {
+  background: #ffffff !important;
+}
+
+body.theme-dark .watsi-nav a {
+  color: #0a0a0a !important;
+}
+
+body.theme-dark .watsi-nav .nav-cta {
+  border-color: rgba(10, 10, 10, 0.45) !important;
+}
