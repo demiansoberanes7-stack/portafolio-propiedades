@@ -176,26 +176,26 @@ if (servicesGrid) {
   const defaultServices = [
     {
       foto: 'assets/preventa.png',
-      titulo: 'Comercialización de Desarrollos',
-      descripcion: 'Estrategia integral de ventas, marketing digital y cierre para proyectos en preventa.',
-      costo: 'Desde 3% comisión',
-      cta: 'Cotizar servicio ↗',
+      titulo: 'Campañas de Meta Business',
+      descripcion: 'Segmentación estratégica y anuncios en Facebook e Instagram para generar prospectos calificados.',
+      costo: 'Desde $4,500 MXN / mes',
+      cta: 'Cotizar campaña ↗',
       whatsapp: 'https://wa.link/3eb1xh'
     },
     {
       foto: 'assets/romano.jpg',
-      titulo: 'Gestión y Administración Inmobiliaria',
-      descripcion: 'Administración de rentas, mantenimiento, cobranza y control operativo de tu portafolio.',
-      costo: 'Desde $4,500 MXN / mes',
-      cta: 'Hablar por WhatsApp ↗',
+      titulo: 'Desarrollo Web',
+      descripcion: 'Sitios web, landing pages y portafolios inmobiliarios de alto impacto conectados a tu CRM.',
+      costo: 'Desde $8,500 MXN',
+      cta: 'Cotizar sitio web ↗',
       whatsapp: 'https://wa.link/3eb1xh'
     },
     {
       foto: 'assets/ventura.jpg',
-      titulo: 'Estructuración de Preventa Etapa 0',
-      descripcion: 'Modelado financiero, lista de precios por etapas y acompañamiento legal-comercial.',
+      titulo: 'Producción de Contenidos',
+      descripcion: 'Fotografía, video vertical, recorridos y piezas creativas diseñadas para convertir.',
       costo: 'A medida',
-      cta: 'Agendar asesoría ↗',
+      cta: 'Agendar producción ↗',
       whatsapp: 'https://wa.link/3eb1xh'
     }
   ];
