@@ -25,8 +25,8 @@ if (watsiTabs.length) {
       ctaHref: '#proyectos'
     },
     desarrollos: {
-      top: 'SOLUCIONES DIGITALES',
-      bottom: 'PARA TI',
+      top: 'SOLUCIONES',
+      bottom: 'DIGITALES',
       lead: 'Proyectos residenciales con ubicación estratégica y alta demanda.',
       ctaText: 'Explorar catálogo ↗',
       ctaHref: 'propiedades.html'
