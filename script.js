@@ -51,10 +51,12 @@ if (watsiTabs.length) {
       const invSection = document.getElementById('inventario');
       const teamSection = document.getElementById('nosotros');
       const srvSection = document.getElementById('servicios');
+      const heroImg = document.querySelector('.watsi-hero-img');
       const isDesarrollos = tab.dataset.mode === 'desarrollos';
       if (invSection) invSection.classList.toggle('is-hidden', isDesarrollos);
       if (teamSection) teamSection.classList.toggle('is-hidden', isDesarrollos);
       if (srvSection) srvSection.classList.toggle('is-hidden', !isDesarrollos);
+      if (heroImg) heroImg.src = isDesarrollos ? 'assets/zorrito.jpg' : 'assets/hero-person.png';
       document.body.classList.toggle('theme-dark', isDesarrollos);
     });
   });

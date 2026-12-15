@@ -1310,3 +1310,12 @@ body.theme-dark .contact .button.light {
   width: min(560px, 92vw) !important;
   height: clamp(320px, 46vh, 460px) !important;
 }
+
+/* Gold gradient hero & warm accent */
+.watsi-hero {
+  background: linear-gradient(180deg, #6e4a00 0%, #b3800a 40%, #e0b84c 68%, #fcf4dc 84%, #ffffff 95%) !important;
+}
+
+.watsi-line-bottom {
+  color: #fde68a !important;
+}
