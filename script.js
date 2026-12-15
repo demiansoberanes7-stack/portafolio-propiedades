@@ -25,8 +25,8 @@ if (watsiTabs.length) {
       ctaHref: '#proyectos'
     },
     desarrollos: {
-      top: 'INVIERTE EN',
-      bottom: 'PREVENTA',
+      top: 'SOLUCIONES DIGITALES',
+      bottom: 'PARA TI',
       lead: 'Proyectos residenciales con ubicación estratégica y alta demanda.',
       ctaText: 'Explorar catálogo ↗',
       ctaHref: 'propiedades.html'
@@ -173,23 +173,52 @@ document.querySelector('#contact-form').addEventListener('submit', async event =
 
 const servicesGrid = document.getElementById('services-grid');
 if (servicesGrid) {
+  const defaultServices = [
+    {
+      foto: 'assets/preventa.png',
+      titulo: 'Comercialización de Desarrollos',
+      descripcion: 'Estrategia integral de ventas, marketing digital y cierre para proyectos en preventa.',
+      costo: 'Desde 3% comisión',
+      cta: 'Cotizar servicio ↗',
+      whatsapp: 'https://wa.link/3eb1xh'
+    },
+    {
+      foto: 'assets/romano.jpg',
+      titulo: 'Gestión y Administración Inmobiliaria',
+      descripcion: 'Administración de rentas, mantenimiento, cobranza y control operativo de tu portafolio.',
+      costo: 'Desde $4,500 MXN / mes',
+      cta: 'Hablar por WhatsApp ↗',
+      whatsapp: 'https://wa.link/3eb1xh'
+    },
+    {
+      foto: 'assets/ventura.jpg',
+      titulo: 'Estructuración de Preventa Etapa 0',
+      descripcion: 'Modelado financiero, lista de precios por etapas y acompañamiento legal-comercial.',
+      costo: 'A medida',
+      cta: 'Agendar asesoría ↗',
+      whatsapp: 'https://wa.link/3eb1xh'
+    }
+  ];
+  const renderServices = (items) => {
+    servicesGrid.innerHTML = items.map(s => `
+      <article class="service-card">
+        <div class="service-media"><img src="${s.foto || 'assets/preventa.png'}" alt="${s.titulo || 'Servicio'}" loading="lazy"></div>
+        <div class="service-body">
+          <h3>${s.titulo || 'Servicio'}</h3>
+          <p class="service-desc">${s.descripcion || ''}</p>
+          <div class="service-footer">
+            <span class="service-cost">${s.costo || ''}</span>
+            <a class="service-cta" href="${s.whatsapp || 'https://wa.link/3eb1xh'}" target="_blank" rel="noreferrer">${s.cta || 'Solicitar información ↗'}</a>
+          </div>
+        </div>
+      </article>
+    `).join('');
+  };
+  renderServices(defaultServices);
   fetch('/api/servicios')
     .then(r => r.ok ? r.json() : null)
     .then(res => {
-      if (!res || !Array.isArray(res.data) || !res.data.length) return;
-      servicesGrid.innerHTML = res.data.map(s => `
-        <article class="service-card">
-          <div class="service-media"><img src="${s.foto || 'assets/preventa.png'}" alt="${s.titulo || 'Servicio'}" loading="lazy"></div>
-          <div class="service-body">
-            <h3>${s.titulo || 'Servicio'}</h3>
-            <p class="service-desc">${s.descripcion || ''}</p>
-            <div class="service-footer">
-              <span class="service-cost">${s.costo || ''}</span>
-              <a class="service-cta" href="${s.whatsapp || 'https://wa.link/3eb1xh'}" target="_blank" rel="noreferrer">${s.cta || 'Solicitar información ↗'}</a>
-            </div>
-          </div>
-        </article>
-      `).join('');
+      if (res && Array.isArray(res.data) && res.data.length) renderServices(res.data);
     })
     .catch(() => {});
 }
