@@ -1,0 +1,193 @@
+const slides = [...document.querySelectorAll('.hero-slide')];
+window.addEventListener('load', () => window.scrollTo(0, 0));
+const dots = document.querySelector('.hero-dots');
+if (slides.length && dots) {
+  let current = 0;
+  slides.forEach((_, index) => { const dot = document.createElement('i'); if (!index) dot.classList.add('active'); dots.append(dot); });
+  const setSlide = (index) => { current = (index + slides.length) % slides.length; slides.forEach((slide, i) => slide.classList.toggle('active', i === current)); [...dots.children].forEach((dot, i) => dot.classList.toggle('active', i === current)); };
+  document.querySelector('.hero-next')?.addEventListener('click', () => setSlide(current + 1));
+  document.querySelector('.hero-prev')?.addEventListener('click', () => setSlide(current - 1));
+  setInterval(() => setSlide(current + 1), 5000);
+}
+
+const watsiTabs = [...document.querySelectorAll('.watsi-tab')];
+if (watsiTabs.length) {
+  const topLine = document.querySelector('.watsi-line-top');
+  const bottomLine = document.querySelector('.watsi-line-bottom');
+  const lead = document.querySelector('.watsi-lead');
+  const cta = document.querySelector('.watsi-cta-dark');
+  const modes = {
+    comprar: {
+      top: 'ELEVA TU',
+      bottom: 'PATRIMONIO',
+      lead: 'Invierte en preventa etapa 0 y maximiza tu plusvalía.',
+      ctaText: 'Ver propiedades ↗',
+      ctaHref: '#proyectos'
+    },
+    desarrollos: {
+      top: 'INVIERTE EN',
+      bottom: 'PREVENTA',
+      lead: 'Proyectos residenciales con ubicación estratégica y alta demanda.',
+      ctaText: 'Explorar catálogo ↗',
+      ctaHref: 'propiedades.html'
+    }
+  };
+  watsiTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const mode = modes[tab.dataset.mode];
+      if (!mode) return;
+      watsiTabs.forEach(t => {
+        const active = t === tab;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      if (topLine) topLine.textContent = mode.top;
+      if (bottomLine) bottomLine.textContent = mode.bottom;
+      if (lead) lead.textContent = mode.lead;
+      if (cta) {
+        cta.innerHTML = mode.ctaText.replace('↗', '<span>↗</span>');
+        cta.setAttribute('href', mode.ctaHref);
+      }
+      const invSection = document.getElementById('inventario');
+      const teamSection = document.getElementById('nosotros');
+      const srvSection = document.getElementById('servicios');
+      const isDesarrollos = tab.dataset.mode === 'desarrollos';
+      if (invSection) invSection.classList.toggle('is-hidden', isDesarrollos);
+      if (teamSection) teamSection.classList.toggle('is-hidden', isDesarrollos);
+      if (srvSection) srvSection.classList.toggle('is-hidden', !isDesarrollos);
+      document.body.classList.toggle('theme-dark', isDesarrollos);
+    });
+  });
+}
+
+const invGrid = document.getElementById('watsi-inventory-grid');
+if (invGrid) {
+  fetch('/api/inventario')
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (!res || !Array.isArray(res.data) || !res.data.length) return;
+      invGrid.innerHTML = res.data.map(item => `
+        <article class="watsi-dev-card">
+          <a href="${item.url || 'propiedades.html'}">
+            <div class="watsi-dev-media"><img src="${item.imagen || 'assets/romano.jpg'}" alt="${item.titulo || 'Desarrollo'}" loading="lazy"></div>
+            <h3>${item.titulo || 'Desarrollo'}</h3>
+            <p>${item.subtitulo || ''}</p>
+            <span class="watsi-dev-link">Ver detalle ↗</span>
+          </a>
+        </article>
+      `).join('');
+    })
+    .catch(() => {});
+}
+
+const menu = document.querySelector('.nav');
+document.querySelector('.menu-toggle').addEventListener('click', (event) => { const open = menu.classList.toggle('open'); event.currentTarget.setAttribute('aria-expanded', open); });
+document.querySelectorAll('.nav a').forEach(link => link.addEventListener('click', () => menu.classList.remove('open')));
+
+const galleryImages = [...document.querySelectorAll('.gallery-item img')].map(image => image.src);
+let galleryIndex = 0;
+const lightbox = document.querySelector('.lightbox');
+const lightboxImage = lightbox.querySelector('img');
+const showLightbox = index => { galleryIndex = (index + galleryImages.length) % galleryImages.length; lightboxImage.src = galleryImages[galleryIndex]; lightbox.classList.add('open'); lightbox.setAttribute('aria-hidden', 'false'); };
+document.querySelectorAll('.gallery-item').forEach(item => item.addEventListener('click', () => showLightbox(Number(item.dataset.index))));
+document.querySelector('.lightbox-close').addEventListener('click', () => { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); });
+document.querySelector('.lightbox-prev').addEventListener('click', () => showLightbox(galleryIndex - 1));
+document.querySelector('.lightbox-next').addEventListener('click', () => showLightbox(galleryIndex + 1));
+const galleryTrack = document.querySelector('.gallery-track');
+const moveGallery = direction => galleryTrack.scrollBy({ left: direction * (galleryTrack.querySelector('.gallery-item').getBoundingClientRect().width + 40), behavior: 'smooth' });
+document.querySelector('#gallery-prev').addEventListener('click', () => moveGallery(-1));
+document.querySelector('#gallery-next').addEventListener('click', () => moveGallery(1));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') lightbox.querySelector('.lightbox-close').click(); if (lightbox.classList.contains('open') && event.key === 'ArrowRight') showLightbox(galleryIndex + 1); if (lightbox.classList.contains('open') && event.key === 'ArrowLeft') showLightbox(galleryIndex - 1); });
+
+const teamGrid = document.getElementById('team-grid');
+if (teamGrid) {
+  fetch('/api/equipo')
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (!res || !Array.isArray(res.data) || !res.data.length) return;
+      teamGrid.innerHTML = res.data.map(m => {
+        const initials = (m.nombre || 'GE').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+        const avatar = m.foto ? `<img src="${m.foto}" alt="${m.nombre}">` : initials;
+        return `
+          <article class="team-card">
+            <div class="team-avatar">${avatar}</div>
+            <h3>${m.nombre}</h3>
+            <p class="team-role">${m.rol}</p>
+            <a class="team-contact" href="mailto:${m.correo}">${m.correo}</a>
+          </article>
+        `;
+      }).join('');
+    })
+    .catch(() => {});
+}
+
+const mapToggleBtn = document.getElementById('map-toggle-btn');
+const zoneDrawer = document.getElementById('zone-map-drawer');
+const zoneInput = document.getElementById('zona-interes');
+const zoneFrame = document.getElementById('zone-map-frame');
+if (mapToggleBtn && zoneDrawer) {
+  mapToggleBtn.addEventListener('click', () => {
+    const isHidden = zoneDrawer.hasAttribute('hidden');
+    if (isHidden) {
+      zoneDrawer.removeAttribute('hidden');
+      mapToggleBtn.textContent = 'Ocultar mapa ▴';
+      mapToggleBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      zoneDrawer.setAttribute('hidden', '');
+      mapToggleBtn.textContent = 'Ver mapa desplegable de zonas ▾';
+      mapToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  zoneDrawer.querySelectorAll('.zone-chips button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (zoneInput) zoneInput.value = btn.dataset.zone || '';
+      if (zoneFrame && btn.dataset.bbox) {
+        zoneFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(btn.dataset.bbox)}&layer=mapnik`;
+      }
+    });
+  });
+}
+
+document.querySelector('#contact-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const status = form.querySelector('.form-status');
+  status.textContent = 'Enviando solicitud...';
+  const payload = Object.fromEntries(new FormData(form).entries());
+  try {
+    const res = await fetch('/api/contacto', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    status.textContent = data.message || 'Gracias. Tu solicitud ha sido enviada.';
+    if (res.ok) form.reset();
+  } catch {
+    status.textContent = 'Gracias. Tu mensaje ha sido enviado.';
+    form.reset();
+  }
+});
+
+const servicesGrid = document.getElementById('services-grid');
+if (servicesGrid) {
+  fetch('/api/servicios')
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (!res || !Array.isArray(res.data) || !res.data.length) return;
+      servicesGrid.innerHTML = res.data.map(s => `
+        <article class="service-card">
+          <div class="service-media"><img src="${s.foto || 'assets/preventa.png'}" alt="${s.titulo || 'Servicio'}" loading="lazy"></div>
+          <div class="service-body">
+            <h3>${s.titulo || 'Servicio'}</h3>
+            <p class="service-desc">${s.descripcion || ''}</p>
+            <div class="service-footer">
+              <span class="service-cost">${s.costo || ''}</span>
+              <a class="service-cta" href="${s.whatsapp || 'https://wa.link/3eb1xh'}" target="_blank" rel="noreferrer">${s.cta || 'Solicitar información ↗'}</a>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    })
+    .catch(() => {});
+}

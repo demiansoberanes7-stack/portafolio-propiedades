@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Integración Lumark Connect | Grupo Eleva</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Arial,sans-serif;background:#f4f7fb;color:#0f172a;min-height:100vh;display:flex;flex-direction:column}
+    .topbar{background:#0a52cc;color:#fff;padding:18px 5vw;display:flex;align-items:center;justify-content:space-between}
+    .topbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;opacity:.9}
+    .topbar a:hover{opacity:1}
+    .wrap{width:min(760px,calc(100% - 32px));margin:48px auto;display:grid;gap:20px}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(15,23,42,.05)}
+    .head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+    h1{margin:0;font-size:22px;letter-spacing:-.02em}
+    .badge{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:#fef2f2;color:#b91c1c}
+    .badge.ok{background:#ecfdf5;color:#047857}
+    p.sub{margin:0 0 22px;color:#475569;font-size:14px;line-height:1.55}
+    label{display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+    input,textarea{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14px;margin-bottom:16px;background:#f8fafc}
+    input:focus,textarea:focus{outline:none;border-color:#0a52cc;background:#fff}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+    button{border:0;border-radius:999px;padding:12px 20px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+    .btn-primary{background:#0a0a0a;color:#fff}
+    .btn-primary:hover{background:#1e293b}
+    .btn-secondary{background:#e2e8f0;color:#0f172a}
+    .btn-secondary:hover{background:#cbd5e1}
+    .btn-danger{background:#fee2e2;color:#b91c1c}
+    .status{margin-top:14px;font-size:13px;font-weight:500;color:#0a52cc;min-height:20px}
+    .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0}
+    .meta div span{display:block;font-size:11px;color:#64748b;text-transform:uppercase}
+    .meta div strong{font-size:16px;color:#0f172a}
+    @media(max-width:640px){.row,.meta{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <strong>Lumark Connect · Panel de Integración</strong>
+    <a href="/">← Volver al sitio</a>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="head">
+        <h1>Vincular inventario con Lumark Connect</h1>
+        <span id="conn-badge" class="badge">Desconectado</span>
+      </div>
+      <p class="sub">Pega tu clave de conexión (token) generada en Lumark CRM o ingresa la URL y API Key manualmente para sincronizar el inventario en la sección <strong>Comprar</strong>.</p>
+
+      <form id="integracion-form">
+        <label for="token">Clave de conexión (Token Lumark)</label>
+        <textarea id="token" rows="3" placeholder="Pega aquí el token de conexión de Lumark Connect..."></textarea>
+
+        <div class="row">
+          <div>
+            <label for="crmUrl">URL del CRM (opcional si usas token)</label>
+            <input id="crmUrl" type="url" placeholder="https://crm.tudominio.com">
+          </div>
+          <div>
+            <label for="apiKey">API Key (opcional si usas token)</label>
+            <input id="apiKey" type="password" placeholder="lmk_live_...">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">Conectar y vincular inventario</button>
+          <button type="button" id="sync-btn" class="btn-secondary">Sincronizar ahora</button>
+          <button type="button" id="disconnect-btn" class="btn-danger">Desconectar</button>
+        </div>
+        <p id="status-msg" class="status" aria-live="polite"></p>
+      </form>
+
+      <div class="meta">
+        <div><span>CRM conectado</span><strong id="meta-crm">—</strong></div>
+        <div><span>Propiedades vinculadas</span><strong id="meta-total">0</strong></div>
+        <div><span>Última sincronización</span><strong id="meta-sync">—</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <h1>Catálogo de servicios (Desarrollos)</h1>
+        <button type="button" id="add-srv-btn" class="btn-secondary">+ Agregar servicio</button>
+      </div>
+      <p class="sub">Edita los servicios de gestión inmobiliaria que aparecen cuando el usuario selecciona <strong>Desarrollos</strong> (foto, título, descripción, costo, CTA y vínculo de WhatsApp).</p>
+      <div id="srv-list" style="display:grid;gap:16px"></div>
+      <div class="actions" style="margin-top:18px">
+        <button type="button" id="save-srv-btn" class="btn-primary">Guardar catálogo de servicios</button>
+      </div>
+      <p id="srv-status" class="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    const badge = document.getElementById('conn-badge');
+    const statusMsg = document.getElementById('status-msg');
+    const metaCrm = document.getElementById('meta-crm');
+    const metaTotal = document.getElementById('meta-total');
+    const metaSync = document.getElementById('meta-sync');
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/integracion');
+        const data = await res.json();
+        badge.textContent = data.connected ? 'Conectado' : 'Desconectado';
+        badge.classList.toggle('ok', Boolean(data.connected));
+        metaCrm.textContent = data.crmUrl || '—';
+        metaTotal.textContent = data.totalItems ?? 0;
+        metaSync.textContent = data.lastSync ? new Date(data.lastSync).toLocaleString('es-MX') : '—';
+      } catch {
+        statusMsg.textContent = 'No se pudo consultar el estado de la integración.';
+      }
+    }
+
+    document.getElementById('integracion-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusMsg.textContent = 'Conectando y vinculando inventario...';
+      const payload = {
+        connectionToken: document.getElementById('token').value.trim(),
+        crmUrl: document.getElementById('crmUrl').value.trim(),
+        apiKey: document.getElementById('apiKey').value.trim()
+      };
+      const res = await fetch('/api/integracion/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      statusMsg.textContent = data.message || (res.ok ? 'Integración vinculada.' : 'Error al conectar.');
+      loadStatus();
+    });
+
+    document.getElementById('sync-btn').addEventListener('click', async () => {
+      statusMsg.textContent = 'Sincronizando inventario...';
+      const res = await fetch('/api/integracion/sync', { method: 'POST' });
+      const data = await res.json();
+      statusMsg.textContent = data.message || 'Sincronización completada.';
+      loadStatus();
+    });
+
+    document.getElementById('disconnect-btn').addEventListener('click', async () => {
+      await fetch('/api/integracion/disconnect', { method: 'POST' });
+      statusMsg.textContent = 'Integración desconectada.';
+      loadStatus();
+    });
+
+    loadStatus();
+
+    const srvList = document.getElementById('srv-list');
+    const srvStatus = document.getElementById('srv-status');
+    let servicios = [];
+
+    function renderServicios() {
+      srvList.innerHTML = servicios.map((s, idx) => `
+        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;background:#f8fafc">
+          <div class="row">
+            <div><label>Título</label><input data-idx="${idx}" data-key="titulo" value="${s.titulo || ''}" placeholder="Ej. Comercialización"></div>
+            <div><label>Costo</label><input data-idx="${idx}" data-key="costo" value="${s.costo || ''}" placeholder="Ej. Desde $4,500 MXN"></div>
+          </div>
+          <label>Descripción</label>
+          <textarea data-idx="${idx}" data-key="descripcion" rows="2" placeholder="Describe el servicio...">${s.descripcion || ''}</textarea>
+          <div class="row">
+            <div><label>Fotografía (URL o ruta)</label><input data-idx="${idx}" data-key="foto" value="${s.foto || ''}" placeholder="assets/preventa.png"></div>
+            <div><label>Texto del CTA</label><input data-idx="${idx}" data-key="cta" value="${s.cta || ''}" placeholder="Cotizar servicio ↗"></div>
+          </div>
+          <div class="row" style="align-items:end">
+            <div><label>Vínculo de WhatsApp</label><input data-idx="${idx}" data-key="whatsapp" value="${s.whatsapp || ''}" placeholder="https://wa.link/3eb1xh"></div>
+            <div style="margin-bottom:16px"><button type="button" class="btn-danger" onclick="removeSrv(${idx})">Eliminar</button></div>
+          </div>
+        </div>
+      `).join('');
+
+      srvList.querySelectorAll('input, textarea').forEach(el => {
+        el.addEventListener('input', () => {
+          servicios[Number(el.dataset.idx)][el.dataset.key] = el.value;
+        });
+      });
+    }
+
+    window.removeSrv = (idx) => {
+      servicios.splice(idx, 1);
+      renderServicios();
+    };
+
+    document.getElementById('add-srv-btn').addEventListener('click', () => {
+      servicios.push({ id: `srv-${Date.now()}`, foto: 'assets/preventa.png', titulo: '', descripcion: '', costo: '', cta: 'Solicitar información ↗', whatsapp: 'https://wa.link/3eb1xh' });
+      renderServicios();
+    });
+
+    document.getElementById('save-srv-btn').addEventListener('click', async () => {
+      srvStatus.textContent = 'Guardando catálogo...';
+      const res = await fetch('/api/servicios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ servicios })
+      });
+      const data = await res.json();
+      srvStatus.textContent = data.message || 'Catálogo guardado.';
+    });
+
+    fetch('/api/servicios').then(r => r.json()).then(d => { servicios = d.data || []; renderServicios(); }).catch(() => {});
+  </script>
+</body>
+</html>
