@@ -1364,3 +1364,17 @@ body.theme-dark .watsi-nav .nav-cta {
 body.theme-dark .watsi-line-bottom {
   color: #ffffff !important;
 }
+
+/* Gold accents for team avatars, team links, and contact details */
+.team-avatar {
+  background: linear-gradient(135deg, #9a6d04, #e0b84c) !important;
+}
+
+.team-contact,
+.contact-details a {
+  color: #9a6d04 !important;
+}
+
+body.theme-dark .contact-details a {
+  color: #e0b84c !important;
+}
