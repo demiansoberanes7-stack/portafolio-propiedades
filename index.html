@@ -200,17 +200,18 @@
       </div>
       <div class="zone-field">
         <label>Zona de interés para vivienda
-          <input type="text" name="zonaInteres" id="zona-interes" required placeholder="Ej. Altozano, Tres Marías, Centro...">
+          <input type="text" name="zonaInteres" id="zona-interes" required placeholder="Ej. Zona Río, Playas de Tijuana, Otay...">
         </label>
         <button type="button" class="map-toggle-btn" id="map-toggle-btn" aria-expanded="false">Ver mapa desplegable de zonas ▾</button>
         <div class="zone-map-drawer" id="zone-map-drawer" hidden>
           <div class="zone-chips">
-            <button type="button" data-zone="Altozano, Morelia" data-bbox="-101.19,19.64,-101.14,19.68">Altozano</button>
-            <button type="button" data-zone="Tres Marías, Morelia" data-bbox="-101.14,19.68,-101.08,19.72">Tres Marías</button>
-            <button type="button" data-zone="Centro Histórico, Morelia" data-bbox="-101.21,19.69,-101.17,19.72">Centro</button>
-            <button type="button" data-zone="Chapultepec / Acueducto, Morelia" data-bbox="-101.19,19.68,-101.15,19.71">Chapultepec</button>
+            <button type="button" data-zone="Zona Río, Tijuana" data-bbox="-117.03,32.51,-116.99,32.54">Zona Río</button>
+            <button type="button" data-zone="Playas de Tijuana" data-bbox="-117.13,32.51,-117.09,32.54">Playas de Tijuana</button>
+            <button type="button" data-zone="Chapultepec / Hipódromo, Tijuana" data-bbox="-117.02,32.49,-116.97,32.52">Hipódromo</button>
+            <button type="button" data-zone="Otay, Tijuana" data-bbox="-116.97,32.52,-116.92,32.55">Otay</button>
+            <button type="button" data-zone="La Cacho, Tijuana" data-bbox="-117.04,32.51,-117.01,32.53">La Cacho</button>
           </div>
-          <iframe id="zone-map-frame" title="Mapa de zonas de interés en Morelia" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=-101.24%2C19.64%2C-101.11%2C19.74&layer=mapnik"></iframe>
+          <iframe id="zone-map-frame" title="Mapa de zonas de interés en Tijuana" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=-117.13%2C32.47%2C-116.91%2C32.56&layer=mapnik"></iframe>
         </div>
       </div>
       <label class="consent"><input type="checkbox" required> Acepto el <a href="https://www.grupo-eleva.mx/avisodeprivacidad" target="_blank" rel="noreferrer">aviso de privacidad</a></label><button class="button light" type="submit">Enviar solicitud <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></button><p class="form-status" aria-live="polite"></p></form></div></section>
