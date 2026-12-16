@@ -1435,3 +1435,9 @@ body.theme-dark .contact-details a {
     bottom: 22px !important;
   }
 }
+
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
