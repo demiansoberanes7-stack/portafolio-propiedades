@@ -1378,3 +1378,8 @@ body.theme-dark .watsi-line-bottom {
 body.theme-dark .contact-details a {
   color: #e0b84c !important;
 }
+
+/* Black-to-white gradient hero instead of gold */
+.watsi-hero {
+  background: linear-gradient(180deg, #000000 0%, #141414 40%, #404040 66%, #e5e5e5 84%, #ffffff 95%) !important;
+}
