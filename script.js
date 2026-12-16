@@ -223,3 +223,30 @@ if (servicesGrid) {
     })
     .catch(() => {});
 }
+
+const setupScrollReveal = () => {
+  const targets = document.querySelectorAll(
+    '.watsi-trust-bar, .watsi-inventory-head, .watsi-dev-card, .team-head, .team-card, .services-section .team-head, .service-card, .contact-grid > div, #contact-form, .footer-grid > div'
+  );
+  if (!targets.length) return;
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+  );
+
+  targets.forEach((el, idx) => {
+    el.classList.add('reveal');
+    el.style.transitionDelay = `${(idx % 4) * 70}ms`;
+    observer.observe(el);
+  });
+};
+
+setupScrollReveal();

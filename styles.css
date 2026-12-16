@@ -1508,3 +1508,52 @@ body.theme-dark .contact-details a {
   color: #000000 !important;
   border-color: #ffffff !important;
 }
+
+/* ==========================================================================
+   Scroll Reveal & Motion Animations
+   ========================================================================== */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px) scale(0.985);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.watsi-dev-card,
+.team-card,
+.service-card {
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease,
+              border-color 0.3s ease !important;
+}
+
+.watsi-hero-img {
+  animation: watsiHeroFloat 5.5s ease-in-out infinite;
+}
+
+@keyframes watsiHeroFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .watsi-hero-img {
+    animation: none;
+  }
+}
