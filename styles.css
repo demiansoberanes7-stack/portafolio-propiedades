@@ -1383,3 +1383,27 @@ body.theme-dark .contact-details a {
 .watsi-hero {
   background: linear-gradient(180deg, #000000 0%, #141414 40%, #404040 66%, #e5e5e5 84%, #ffffff 95%) !important;
 }
+
+/* Pure black hero background without white cloud mist */
+.watsi-hero {
+  background: radial-gradient(90% 60% at 50% 15%, #171717 0%, #050505 55%, #000000 100%) !important;
+  color: #ffffff !important;
+}
+
+.watsi-cloud {
+  display: none !important;
+}
+
+.watsi-lead,
+.watsi-badge-row {
+  color: #ffffff !important;
+}
+
+.watsi-desc {
+  color: #a3a3a3 !important;
+}
+
+.watsi-cta-dark {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
