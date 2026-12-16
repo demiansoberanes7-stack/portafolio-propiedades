@@ -1557,3 +1557,20 @@ body.theme-dark .contact-details a {
     animation: none;
   }
 }
+
+.watsi-badge-dots i {
+  animation: watsiDotPulse 2.8s ease-in-out infinite;
+}
+
+.watsi-badge-dots i + i {
+  animation-delay: 0.4s;
+}
+
+@keyframes watsiDotPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}

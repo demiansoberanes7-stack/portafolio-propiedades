@@ -226,7 +226,7 @@ if (servicesGrid) {
 
 const setupScrollReveal = () => {
   const targets = document.querySelectorAll(
-    '.watsi-trust-bar, .watsi-inventory-head, .watsi-dev-card, .team-head, .team-card, .services-section .team-head, .service-card, .contact-grid > div, #contact-form, .footer-grid > div'
+    '.watsi-bottom-left, .watsi-bottom-right, .watsi-trust-bar, .watsi-inventory-head, .watsi-dev-card, .team-head, .team-card, .services-section .team-head, .service-card, .contact-grid > div, #contact-form, .footer-grid > div'
   );
   if (!targets.length) return;
 
