@@ -62,6 +62,7 @@ if (watsiTabs.length) {
   });
 }
 
+const arrowIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>';
 const invGrid = document.getElementById('watsi-inventory-grid');
 if (invGrid) {
   fetch('/api/inventario')
@@ -74,7 +75,7 @@ if (invGrid) {
             <div class="watsi-dev-media"><img src="${item.imagen || 'assets/romano.jpg'}" alt="${item.titulo || 'Desarrollo'}" loading="lazy"></div>
             <h3>${item.titulo || 'Desarrollo'}</h3>
             <p>${item.subtitulo || ''}</p>
-            <span class="watsi-dev-link">Ver detalle ↗</span>
+            <span class="watsi-dev-link">Ver detalle ${arrowIcon}</span>
           </a>
         </article>
       `).join('');
@@ -208,7 +209,7 @@ if (servicesGrid) {
           <p class="service-desc">${s.descripcion || ''}</p>
           <div class="service-footer">
             <span class="service-cost">${s.costo || ''}</span>
-            <a class="service-cta" href="${s.whatsapp || 'https://wa.link/3eb1xh'}" target="_blank" rel="noreferrer">${s.cta || 'Solicitar información ↗'}</a>
+            <a class="service-cta" href="${s.whatsapp || 'https://wa.link/3eb1xh'}" target="_blank" rel="noreferrer">${(s.cta || 'Solicitar información').replace('↗', '').trim()} ${arrowIcon}</a>
           </div>
         </div>
       </article>
