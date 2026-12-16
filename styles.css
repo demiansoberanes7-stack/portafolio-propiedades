@@ -1441,3 +1441,70 @@ body.theme-dark .contact-details a {
   align-items: center;
   gap: 8px;
 }
+
+/* Full dark/black theme across Propiedades as well */
+.watsi-trust-bar,
+.watsi-inventory,
+.team-section,
+.contact {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #262626 !important;
+}
+
+.watsi-trust-stat strong,
+.watsi-trust-brands,
+.watsi-inventory-head h2,
+.watsi-dev-card h3,
+.watsi-dev-link,
+.team-head h2,
+.team-card h3,
+.contact .eyebrow,
+.contact h2,
+.contact label {
+  color: #ffffff !important;
+}
+
+.watsi-trust-stat span,
+.watsi-trust-note,
+.watsi-inventory-eyebrow,
+.watsi-inventory-sub,
+.watsi-dev-card p,
+.team-sub,
+.team-role,
+.contact-note,
+.contact .consent {
+  color: #a3a3a3 !important;
+}
+
+.watsi-trust-divider {
+  background: #262626 !important;
+}
+
+.team-card,
+#contact-form {
+  background: #0d0d0d !important;
+  border-color: #262626 !important;
+}
+
+#contact-form input,
+#contact-form textarea,
+#contact-form select,
+.map-toggle-btn,
+.zone-map-drawer {
+  background: #171717 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+
+.zone-chips button {
+  background: #262626 !important;
+  border-color: #404040 !important;
+  color: #ffffff !important;
+}
+
+.contact .button.light {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
