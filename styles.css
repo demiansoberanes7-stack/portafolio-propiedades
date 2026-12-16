@@ -1425,11 +1425,13 @@ body.theme-dark .contact-details a {
 .whatsapp-float {
   right: 24px !important;
   left: auto !important;
+  bottom: 84px !important;
 }
 
 @media (max-width: 760px) {
   .whatsapp-float {
     right: 18px !important;
     left: auto !important;
+    bottom: 74px !important;
   }
 }
