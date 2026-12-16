@@ -1408,26 +1408,28 @@ body.theme-dark .contact-details a {
   color: #000000 !important;
 }
 
-/* Logo stays at top; only menu button & WhatsApp float (WhatsApp on left) */
+/* Logo stays at top; menu button floats on left & WhatsApp floats on right */
 .watsi-header {
   position: absolute !important;
+  justify-content: flex-end !important;
 }
 
 .watsi-menu-btn {
   position: fixed !important;
   top: 22px;
-  right: 5vw;
+  left: 5vw;
+  right: auto;
   z-index: 35;
 }
 
 .whatsapp-float {
-  left: 24px !important;
-  right: auto !important;
+  right: 24px !important;
+  left: auto !important;
 }
 
 @media (max-width: 760px) {
   .whatsapp-float {
-    left: 18px !important;
-    right: auto !important;
+    right: 18px !important;
+    left: auto !important;
   }
 }
