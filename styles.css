@@ -1407,3 +1407,27 @@ body.theme-dark .contact-details a {
   background: #ffffff !important;
   color: #000000 !important;
 }
+
+/* Logo stays at top; only menu button & WhatsApp float (WhatsApp on left) */
+.watsi-header {
+  position: absolute !important;
+}
+
+.watsi-menu-btn {
+  position: fixed !important;
+  top: 22px;
+  right: 5vw;
+  z-index: 35;
+}
+
+.whatsapp-float {
+  left: 24px !important;
+  right: auto !important;
+}
+
+@media (max-width: 760px) {
+  .whatsapp-float {
+    left: 18px !important;
+    right: auto !important;
+  }
+}
