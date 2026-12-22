@@ -49,17 +49,25 @@
   <main class="wrap">
     <section class="card">
       <div class="head">
-        <h1>Conectar canal por Hash (CRM Multi-Instancia)</h1>
+        <h1>Conectar canal Multi-Instancia (Clave + Contraseña)</h1>
         <span id="conn-badge" class="badge">Desconectado</span>
       </div>
-      <p class="sub">Pega únicamente el <strong>Hash de conexión</strong> generado en el apartado de Canales de tu CRM. Al conectar, se sincronizará automáticamente el inventario de <strong>todas las instancias cargadas</strong> en el sistema.</p>
+      <p class="sub">Ingresa la <strong>Clave generada</strong> y la <strong>Contraseña</strong> emitidas exclusivamente por el <strong>Administrador de la instancia principal</strong> desde el apartado de Monitoreo y Conexión del CRM.</p>
 
       <form id="integracion-form">
-        <label for="channelHash">Hash de conexión del canal</label>
-        <input id="channelHash" type="text" placeholder="Ej. lmk_ch_9f8a7b... o hash Base64 del CRM" required>
+        <div class="row">
+          <div>
+            <label for="channelKey">Clave generada del canal</label>
+            <input id="channelKey" type="text" placeholder="Ej. lmk_global_9f8a7b..." required>
+          </div>
+          <div>
+            <label for="channelPassword">Contraseña del canal</label>
+            <input id="channelPassword" type="password" placeholder="Contraseña asignada en el CRM" required>
+          </div>
+        </div>
 
         <div class="actions">
-          <button type="submit" class="btn-primary">Conectar y sincronizar instancias</button>
+          <button type="submit" class="btn-primary">Autenticar y sincronizar instancias</button>
           <button type="button" id="sync-btn" class="btn-secondary">Sincronizar ahora</button>
           <button type="button" id="disconnect-btn" class="btn-danger">Desconectar</button>
         </div>
@@ -68,7 +76,7 @@
 
       <div class="meta">
         <div><span>CRM conectado</span><strong id="meta-crm">—</strong></div>
-        <div><span>Hash activo</span><strong id="meta-hash">—</strong></div>
+        <div><span>Clave activa</span><strong id="meta-hash">—</strong></div>
         <div><span>Instancias CRM</span><strong id="meta-instances">0</strong></div>
         <div><span>Propiedades totales</span><strong id="meta-total">0</strong></div>
       </div>
@@ -151,9 +159,10 @@
 
     document.getElementById('integracion-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      statusMsg.textContent = 'Validando Hash y sincronizando instancias del CRM...';
+      statusMsg.textContent = 'Validando clave, contraseña y sincronizando instancias...';
       const payload = {
-        channelHash: document.getElementById('channelHash').value.trim(),
+        channelKey: document.getElementById('channelKey').value.trim(),
+        channelPassword: document.getElementById('channelPassword').value.trim(),
         crmUrl: crmUrlConfig.value.trim()
       };
       const res = await fetch('/api/integracion/connect', {
