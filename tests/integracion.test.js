@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADMIN = `Basic ${Buffer.from('admin:clave-de-prueba').toString('base64')}`;
 
 /** CRM simulado: `mode` decide cómo responde. */
-const crm = { mode: 'ok', leads: [], requests: 0 };
+const crm = { mode: 'ok', leads: [], requests: 0, whatsapp: '5214430000000' };
 const crmServer = http.createServer(async (req, res) => {
   crm.requests += 1;
   let body = '';
@@ -22,8 +22,12 @@ const crmServer = http.createServer(async (req, res) => {
   if (crm.mode === 'paused') return reply(403, { error: { code: 'channel_inactive' } });
   if (crm.mode === 'redirect') return res.writeHead(302, { location: `http://127.0.0.1:${thief.address().port}/` }).end();
   if (req.headers['x-channel-password'] !== 'secreta-123') return reply(401, {});
+  if (req.url.endsWith('/selection')) {
+    if (req.method === 'PUT') crm.selection = JSON.parse(body);
+    return reply(200, { ok: true, instances: [{ id: 'org_1', name: 'Principal', included: true, properties: [{ id: 'p1', name: 'Romano', tipo: 'inmueble', included: crm.selection?.included ?? true }] }] });
+  }
   if (req.url.endsWith('/inventory')) {
-    return reply(200, { ok: true, instances: [
+    return reply(200, { ok: true, whatsapp: crm.whatsapp, instances: [
       { id: 'org_1', name: 'Principal', properties: [{ id: 'p1', slug: 'romano-p1', title: 'Romano <b>x</b>', precio: 2500000, tipo: 'Casa', ubicacion: 'Morelia', image: 'javascript:alert(1)', images: ['https://crm.test/a.webp'], url: 'https://otro.test/' }] },
       { id: 'org_2', name: 'Segunda', properties: [{ id: 'p2', slug: 'sin-precio-p2', title: 'Sin precio', precio: null }] }
     ] });
@@ -64,7 +68,7 @@ const call = async (url, { method = 'GET', body, headers } = {}) => {
   return { status: res.status, headers: res.headers, json: await res.json().catch(() => null) };
 };
 const admin = (url, body) => call(url, { method: body ? 'POST' : 'GET', body, headers: { authorization: ADMIN } });
-const lead = { nombre: 'Juan', telefono: '55 1234 5678', correo: 'juan@example.com', propiedadId: 'p1', presupuesto: '3 MDP' };
+const lead = { nombre: 'Juan', telefono: '55 1234 5678', correo: 'juan@example.com', presupuesto: '3 MDP' };
 const connect = () => admin('/api/integracion/connect', {
   crmUrl: `http://127.0.0.1:${crmServer.address().port}`, channelKey: 'lmk_global_prueba', channelPassword: 'secreta-123'
 });
@@ -131,12 +135,37 @@ test('sirve el inventario del CRM saneado', async () => {
   assert.equal(json.meta.source, 'lumark');
   assert.equal(json.data.length, 2);
   assert.equal(json.data[0].imagen, 'https://crm.test/a.webp');
-  assert.equal(json.data[0].url, 'propiedades.html?slug=romano-p1');
+  assert.equal(json.data[0].whatsapp, `https://wa.me/5214430000000?text=${encodeURIComponent('Hola, me interesa Romano <b>x</b> de Principal.')}`);
   assert.equal((await call('/api/propiedades/romano-p1')).json.data.precio, 2500000);
   assert.equal((await call('/api/propiedades?maxPrecio=100')).json.data.length, 0);
   assert.equal((await call('/api/equipo')).json.data[0].nombre, 'Asesora');
   const status = JSON.stringify((await admin('/api/integracion')).json);
   assert.ok(!status.includes('secreta-123') && !status.includes('lmk_global_prueba'));
+});
+
+test('sin número en el CRM usa el enlace general', async () => {
+  crm.whatsapp = 'javascript:alert(1)';
+  await admin('/api/integracion/sync', {});
+  assert.equal((await call('/api/inventario')).json.data[0].whatsapp, 'https://wa.link/3eb1xh');
+  crm.whatsapp = '5214430000000';
+  await admin('/api/integracion/sync', {});
+});
+
+test('la selección se guarda en el CRM y los toques se cuentan', async () => {
+  const change = { organizationId: 'org_1', productId: 'p1', included: false };
+  assert.equal((await call('/api/integracion/seleccion', { method: 'PUT', body: change })).status, 401);
+  const put = body => call('/api/integracion/seleccion', { method: 'PUT', body, headers: { authorization: ADMIN } });
+  assert.equal((await put({ organizationId: 'org_1' })).status, 400);
+  const saved = await put(change);
+  assert.equal(saved.status, 200);
+  assert.deepEqual(crm.selection, change);
+  await Promise.all([1, 2, 3].map(() => call('/api/clics', { method: 'POST', body: { id: 'p1' } })));
+  await call('/api/clics', { method: 'POST', body: { id: '__proto__' } });
+  const { json } = await admin('/api/integracion/seleccion');
+  assert.deepEqual([json.instances[0].properties[0].clicks, json.instances[0].properties[0].included], [3, false]);
+  crm.mode = 'down';
+  assert.equal((await put(change)).status, 502);
+  crm.mode = 'ok';
 });
 
 test('valida el formulario y manda ambos tipos con el contrato del CRM', async () => {
@@ -146,7 +175,6 @@ test('valida el formulario y manda ambos tipos con el contrato del CRM', async (
   assert.equal((await call('/api/contacto', { method: 'POST', body: lead })).json.synced, true);
   assert.equal((await call('/api/contacto', { method: 'POST', body: { nombre: 'Ana', telefono: '4431112233', tipoFormulario: 'servicios', detalleAsesoria: 'Crédito' } })).json.synced, true);
   assert.equal(crm.leads[0].leadType, 'propiedad');
-  assert.equal(crm.leads[0].propertyId, 'p1');
   assert.ok(crm.leads[0].requestId);
   assert.equal(crm.leads[1].leadType, 'asesoria_gratuita');
   assert.equal(crm.leads[1].notes, 'Crédito');

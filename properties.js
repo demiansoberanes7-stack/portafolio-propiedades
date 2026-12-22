@@ -1,6 +1,4 @@
-const list = document.querySelector('#catalog-list');
 const grid = document.querySelector('#property-grid');
-const detail = document.querySelector('#property-detail');
 const status = document.querySelector('#properties-status');
 const form = document.querySelector('#property-filters');
 const prevButton = document.querySelector('#property-prev');
@@ -16,8 +14,7 @@ const imageFor = property => property.imagenes?.[0] || 'assets/hero.png';
 function renderCards(properties) {
   carouselIndex = 0;
   if (!properties.length) { grid.innerHTML = '<p class="empty">No encontramos propiedades con esos filtros.</p>'; dots.innerHTML = ''; updateCarousel(); return; }
-  grid.innerHTML = properties.map(property => `<article class="property-card"><img src="${escapeHtml(imageFor(property))}" alt="${escapeHtml(property.titulo)}" loading="lazy"><div class="property-card-content"><p class="eyebrow">${escapeHtml(property.estatus || property.operacion || 'Disponible')}</p><h2>${escapeHtml(property.titulo)}</h2><p>${escapeHtml(property.ubicacion)}</p><div class="property-meta">${[[property.recamaras, 'recámaras'], [property.banos, 'baños'], [property.construccion_m2, 'm²']].filter(([value]) => value != null).map(([value, label]) => `<span>${escapeHtml(value)} ${label}</span>`).join('')}</div><strong class="property-price">${money(property)}</strong><button data-slug="${escapeHtml(property.slug)}" class="detail-button">Ver detalle</button></div></article>`).join('');
-  grid.querySelectorAll('[data-slug]').forEach(button => button.addEventListener('click', () => showDetail(button.dataset.slug)));
+  grid.innerHTML = properties.map(property => `<article class="property-card"><img src="${escapeHtml(imageFor(property))}" alt="${escapeHtml(property.titulo)}" loading="lazy"><div class="property-card-content"><p class="eyebrow">${escapeHtml(property.estatus || property.operacion || 'Disponible')}</p><h2>${escapeHtml(property.titulo)}</h2><p>${escapeHtml(property.ubicacion)}</p><div class="property-meta">${[[property.recamaras, 'recámaras'], [property.banos, 'baños'], [property.construccion_m2, 'm²']].filter(([value]) => value != null).map(([value, label]) => `<span>${escapeHtml(value)} ${label}</span>`).join('')}</div><strong class="property-price">${money(property)}</strong><a href="${escapeHtml(property.whatsapp)}" target="_blank" rel="noopener noreferrer" data-item="${escapeHtml(property.id)}" class="detail-button">Hablar por WhatsApp</a></div></article>`).join('');
   dots.innerHTML = properties.map((_, index) => `<button class="property-dot${index === 0 ? ' is-active' : ''}" type="button" aria-label="Ir a propiedades ${index + 1}" data-slide="${index}"></button>`).join('');
   dots.querySelectorAll('[data-slide]').forEach(dot => dot.addEventListener('click', () => { carouselIndex = Number(dot.dataset.slide); updateCarousel(); }));
   updateCarousel();
@@ -52,10 +49,11 @@ async function loadProperties(query = '') {
     document.querySelector('#crm-catalog').hidden = false;
     allProperties = payload.data || [];
     if (!query) fillFilters(allProperties);
+    // El CRM enlaza cada propiedad con `?slug=`: esa va primero.
+    const slug = new URLSearchParams(window.location.search).get('slug');
+    allProperties.sort((a, b) => (b.slug === slug) - (a.slug === slug));
     renderCards(allProperties);
     status.textContent = `${allProperties.length} propiedad${allProperties.length === 1 ? '' : 'es'} disponible${allProperties.length === 1 ? '' : 's'}.`;
-    const slug = new URLSearchParams(window.location.search).get('slug');
-    if (!query && slug) showDetail(slug);
   } catch (error) {
     // Sin CRM ni Door por API (la situación previa a conectar), queda el catálogo incrustado.
     if (!query) { showDoor(); return; }
@@ -70,28 +68,10 @@ function showDoor() {
   document.querySelector('#door-catalog').hidden = false;
 }
 
-function showDetail(slug) {
-  const property = allProperties.find(item => item.slug === slug);
-  if (!property) { status.textContent = 'Esa propiedad ya no está disponible. Mira las demás.'; return; }
-  list.hidden = true;
-  detail.hidden = false;
-  const specs = [
-    [property.recamaras, 'recámaras'], [property.banos, 'baños'], [property.estacionamientos, 'estacionamientos'],
-    [property.construccion_m2, 'm² construcción'], [property.terreno_m2, 'm² terreno']
-  ].filter(([value]) => value != null).map(([value, label]) => `<span>${escapeHtml(value)} ${label}</span>`).join('');
-  const thumbs = (property.imagenes || []).slice(1).map(src => `<img src="${escapeHtml(src)}" alt="" loading="lazy">`).join('');
-  detail.innerHTML = `<button class="detail-back" type="button">Volver al listado</button><div class="detail-layout"><div><img src="${escapeHtml(imageFor(property))}" alt="${escapeHtml(property.titulo)}"><div class="detail-thumbs">${thumbs}</div></div><div class="detail-copy"><p class="eyebrow">${escapeHtml(property.estatus || 'Disponible')}</p><h2>${escapeHtml(property.titulo)}</h2><p class="detail-price">${money(property)}</p><p>${escapeHtml(property.ubicacion)}</p><p class="detail-text">${escapeHtml(property.descripcion || 'Solicita más información sobre esta propiedad.')}</p><div class="property-meta">${specs}</div>${property.amenidades ? `<p>Amenidades: ${escapeHtml(property.amenidades)}</p>` : ''}<a class="detail-cta" href="index.html?propiedad=${encodeURIComponent(property.slug)}#contacto">Solicitar información</a></div></div>`;
-  detail.querySelector('.detail-back').addEventListener('click', () => {
-    detail.hidden = true;
-    list.hidden = false;
-    history.replaceState(null, '', 'propiedades.html');
-    updateCarousel();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-  history.replaceState(null, '', `propiedades.html?slug=${encodeURIComponent(slug)}`);
-  detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
+grid.addEventListener('click', event => {
+  const link = event.target.closest('[data-item]');
+  if (link) navigator.sendBeacon('/api/clics', new Blob([JSON.stringify({ id: link.dataset.item })], { type: 'application/json' }));
+});
 form.addEventListener('submit', event => { event.preventDefault(); const params = new URLSearchParams(new FormData(form)); loadProperties(`?${params}`); });
 prevButton.addEventListener('click', () => { carouselIndex -= 1; updateCarousel(); });
 nextButton.addEventListener('click', () => { carouselIndex += 1; updateCarousel(); });

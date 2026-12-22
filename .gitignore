@@ -5,6 +5,7 @@ server/.lumark-config.json
 server/.servicios-config.json
 server/.redes-config.json
 server/.leads-pendientes.json
+server/.clics.json
 server/.*.tmp
 wordpress-themes/
 *.zip

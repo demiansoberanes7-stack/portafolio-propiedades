@@ -4,6 +4,8 @@ import { createLock, dataPath, readJson, writeJson } from './store.js';
 
 const file = dataPath('.lumark-config.json');
 const lock = createLock();
+/** El enlace de WhatsApp que el sitio ya usaba, por si el CRM no informa un número. */
+const FALLBACK_WHATSAPP = 'https://wa.link/3eb1xh';
 const TEAM_TTL_MS = 5 * 60_000;
 let teamCache = null;
 
@@ -15,6 +17,7 @@ const empty = () => ({
   channelPassword: '',
   lastSync: null,
   lastError: '',
+  whatsapp: '',
   instances: [],
   items: []
 });
@@ -122,7 +125,7 @@ export function normalizeProperty(item, instance) {
     precio: number(item.precio ?? item.price) || null,
     moneda: /^[A-Z]{3}$/.test(text(item.moneda)) ? item.moneda : 'MXN',
     operacion: text(item.operacion || item.operation),
-    tipo: text(item.tipo || item.type),
+    tipo: text(item.tipo || item.type) || (item.clase === 'producto' ? 'Producto' : ''),
     estatus: text(item.operacion || item.estado),
     descripcion: text(item.descripcion),
     recamaras: number(item.recamaras),
@@ -132,9 +135,7 @@ export function normalizeProperty(item, instance) {
     terreno_m2: number(item.terreno_m2),
     amenidades: text(item.amenidades),
     imagenes: [...new Set(imagenes)],
-    imagen: imagenes[0] || 'assets/hero.png',
-    // Siempre a la página propia: el enlace del CRM podría apuntar a otro dominio.
-    url: `propiedades.html?slug=${encodeURIComponent(slug)}`
+    imagen: imagenes[0] || 'assets/hero.png'
   };
 }
 
@@ -153,7 +154,8 @@ async function fetchInventory(cfg) {
     instances.push({ ...instance, total: properties.length });
     items.push(...properties);
   }
-  return { instances, items };
+  const whatsapp = /^\d{11,15}$/.test(text(body.whatsapp)) ? text(body.whatsapp) : '';
+  return { whatsapp, instances, items };
 }
 
 export async function connectChannel(credentials) {
@@ -181,6 +183,24 @@ export async function setCrmUrl(crmUrl) {
   if (cfg.crmUrl === crmUrl) return cfg;
   teamCache = null;
   return update({ ...empty(), crmUrl });
+}
+
+/** Enlace que abre WhatsApp de la instancia principal con el mensaje escrito. */
+export function whatsappUrl(cfg, item) {
+  // El enlace de respaldo es corto y no admite texto.
+  if (!cfg.whatsapp) return FALLBACK_WHATSAPP;
+  const message = `Hola, me interesa ${item.titulo} de ${item.instanceName}.`;
+  return `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+/** Lee la selección del canal o la cambia; el CRM es la única copia. */
+export async function channelSelection(change) {
+  const cfg = await readLumarkConfig();
+  if (!isLinked(cfg)) return null;
+  const response = await crmRequest(cfg, '/global-channel/selection', change ? { method: 'PUT', body: change } : {});
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !Array.isArray(body?.instances)) throw new Error(body?.error?.message || `HTTP ${response.status}`);
+  return body.instances;
 }
 
 export const isLinked = cfg => Boolean(cfg.connected && cfg.crmUrl && cfg.channelKey && cfg.channelPassword);

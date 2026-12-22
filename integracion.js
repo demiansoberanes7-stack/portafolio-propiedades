@@ -27,6 +27,59 @@ function renderLeads(leads) {
   }));
 }
 
+const selectionList = document.getElementById('selection-list');
+const selectionStatus = document.getElementById('selection-status');
+
+function renderSelection(instances) {
+  const open = new Set([...selectionList.querySelectorAll('details[open]')].map(item => item.dataset.org));
+  selectionList.innerHTML = instances.map(instance => {
+    const shown = instance.properties.filter(item => item.included).length;
+    return `
+    <div data-org="${esc(instance.id)}" style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#f8fafc">
+      <label class="switch"><input type="checkbox" ${instance.included ? 'checked' : ''}><span><strong>${esc(instance.name)}</strong></span><small>${shown} de ${instance.properties.length} en la web</small></label>
+      ${instance.properties.length ? `<details data-org="${esc(instance.id)}" ${open.has(instance.id) ? 'open' : ''} style="margin-top:10px">
+        <summary style="cursor:pointer;font-size:13px;color:#64748b">Ver inventario</summary>
+        <div style="display:grid;gap:10px;margin:12px 0 0 28px">${instance.properties.map(item => `
+          <label class="switch"><input type="checkbox" data-product="${esc(item.id)}" ${item.included ? 'checked' : ''}><span>${esc(item.name)}${item.tipo === 'producto' ? ' <small>(producto)</small>' : ''}</span><small>${Number(item.clicks) || 0} toques</small></label>`).join('')}
+        </div>
+      </details>` : ''}
+    </div>`;
+  }).join('') || '<p class="sub">Conecta el canal para elegir qué se muestra.</p>';
+}
+
+async function requestSelection(change) {
+  try {
+    const res = await fetch('/api/integracion/seleccion', change ? {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(change)
+    } : {});
+    const data = await res.json();
+    selectionStatus.textContent = data.message || '';
+    if (res.ok) renderSelection(data.instances);
+    return res.ok;
+  } catch {
+    selectionStatus.textContent = 'No se pudo consultar la selección.';
+    return false;
+  }
+}
+
+selectionList.addEventListener('change', async event => {
+  const input = event.target;
+  const boxes = selectionList.querySelectorAll('input');
+  boxes.forEach(box => { box.disabled = true; });
+  selectionStatus.textContent = 'Guardando...';
+  const saved = await requestSelection({
+    organizationId: input.closest('div[data-org]').dataset.org,
+    ...(input.dataset.product ? { productId: input.dataset.product } : {}),
+    included: input.checked
+  });
+  if (saved) return;
+  // No se guardó: el interruptor regresa a lo que el CRM sí tiene.
+  input.checked = !input.checked;
+  boxes.forEach(box => { box.disabled = false; });
+});
+
 async function loadStatus() {
   try {
     const res = await fetch('/api/integracion');
@@ -35,6 +88,11 @@ async function loadStatus() {
     badge.classList.toggle('ok', Boolean(data.connected && !data.suspended));
     document.getElementById('meta-error').textContent = data.lastError || '';
     renderLeads(data.leads);
+    document.getElementById('whatsapp-note').textContent = !data.connected ? ''
+      : data.whatsapp ? `Los toques abren el WhatsApp +${data.whatsapp}, el de la instancia principal.`
+      : 'El CRM no informó un WhatsApp conectado en la instancia principal: los toques abren el enlace general del sitio, sin mensaje escrito.';
+    if (data.connected && !data.suspended) requestSelection();
+    else renderSelection([]);
     metaCrm.textContent = data.crmUrl || '—';
     metaHash.textContent = data.maskedHash || '—';
     metaInstances.textContent = data.totalInstances ?? 0;

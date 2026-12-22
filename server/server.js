@@ -9,10 +9,11 @@ import { doorClient, extractItems } from './doorClient.js';
 import { mapDoorProperties } from './propertyMapper.js';
 import { isFresh, readCache, writeCache } from './cache.js';
 import { requireAdmin } from './adminAuth.js';
+import { countClick, readClicks } from './clicks.js';
 import { discardLead, flushLeads, isPending, leadQueue, saveLead } from './leads.js';
 import {
-  ChannelRejectedError, connectChannel, disconnectChannel, fetchTeam, isLinked, maskHash,
-  normalizeCrmUrl, parseChannelCredentials, readLumarkConfig, setCrmUrl, syncChannel
+  ChannelRejectedError, channelSelection, connectChannel, disconnectChannel, fetchTeam, isLinked, maskHash,
+  normalizeCrmUrl, parseChannelCredentials, readLumarkConfig, setCrmUrl, syncChannel, whatsappUrl
 } from './lumark.js';
 import { dataPath, writeJson } from './store.js';
 
@@ -65,10 +66,12 @@ const matches = (property, query) => {
     && (!min || property.precio >= min) && (!max || (property.precio != null && property.precio <= max));
 };
 
+const withWhatsapp = cfg => cfg.items.map(item => ({ ...item, whatsapp: whatsappUrl(cfg, item) }));
+
 /** Con un canal vinculado manda el CRM; sin él, el catálogo de Door de siempre. */
 async function currentCatalog() {
   const cfg = await readLumarkConfig();
-  if (isLinked(cfg)) return { source: 'lumark', properties: cfg.items, fetchedAt: cfg.lastSync };
+  if (isLinked(cfg)) return { source: 'lumark', properties: withWhatsapp(cfg), fetchedAt: cfg.lastSync };
   return { source: 'door', ...(await getProperties()) };
 }
 
@@ -177,6 +180,7 @@ app.get('/api/integracion', route(async (_req, res) => {
     maskedHash: maskHash(cfg.channelKey),
     lastSync: cfg.lastSync,
     lastError: cfg.lastError,
+    whatsapp: cfg.whatsapp,
     totalInstances: cfg.instances.length,
     instances: cfg.instances,
     totalItems: cfg.items.length,
@@ -242,6 +246,44 @@ app.post('/api/integracion/disconnect', route(async (_req, res) => {
   res.json({ ok: true, message: 'Canal desconectado.' });
 }));
 
+async function selectionWithClicks(instances) {
+  const clicks = await readClicks();
+  return instances.map(instance => ({
+    ...instance,
+    properties: instance.properties.map(item => ({ ...item, clicks: clicks[item.id] || 0 }))
+  }));
+}
+
+const selectionError = (res, error) => res.status(502).json({ message: `No se pudo consultar la selección en el CRM: ${error.message}` });
+
+app.get('/api/integracion/seleccion', route(async (_req, res) => {
+  try {
+    res.json({ instances: await selectionWithClicks(await channelSelection() || []) });
+  } catch (error) {
+    selectionError(res, error);
+  }
+}));
+
+app.put('/api/integracion/seleccion', route(async (req, res) => {
+  const { organizationId, productId, included } = req.body || {};
+  if (typeof organizationId !== 'string' || !organizationId || typeof included !== 'boolean' || (productId !== undefined && typeof productId !== 'string')) {
+    return res.status(400).json({ message: 'Selección inválida.' });
+  }
+  let instances;
+  try {
+    instances = await channelSelection({ organizationId, included, ...(productId ? { productId } : {}) });
+  } catch (error) {
+    return selectionError(res, error);
+  }
+  if (!instances) return res.status(400).json({ message: 'Conecta primero con la Clave y Contraseña del canal.' });
+  // El cambio ya quedó en el CRM: si esta lectura falla, llega en la próxima sincronización.
+  const synced = await syncChannel().then(() => true, () => false);
+  res.json({
+    instances: await selectionWithClicks(instances),
+    message: synced ? 'Guardado. La web ya muestra el cambio.' : 'Guardado. La web lo mostrará en su próxima sincronización.'
+  });
+}));
+
 app.delete('/api/integracion/leads/:requestId', route(async (req, res) => {
   await discardLead(req.params.requestId);
   res.json({ ok: true, message: 'Solicitud descartada.' });
@@ -251,7 +293,7 @@ app.get('/api/inventario', route(async (_req, res) => {
   const cfg = await readLumarkConfig();
   // Vinculado y sin propiedades (canal pausado, todo excluido): vacío, no los ejemplos.
   if (isLinked(cfg)) {
-    return res.json({ source: 'lumark', data: cfg.items });
+    return res.json({ source: 'lumark', data: withWhatsapp(cfg) });
   }
   res.json({
     source: 'default',
@@ -261,6 +303,14 @@ app.get('/api/inventario', route(async (_req, res) => {
       { id: 'calina', titulo: 'Calina', subtitulo: 'Residencial exclusivo · Tres Marías', imagen: 'assets/calina.png', url: 'propiedades.html' }
     ]
   });
+}));
+
+app.post('/api/clics', route(async (req, res) => {
+  const cfg = await readLumarkConfig();
+  const item = cfg.items.find(({ id }) => id === req.body?.id);
+  // Solo artículos publicados: nadie puede llenar el archivo con ids inventados.
+  if (item) await countClick(item.id);
+  res.sendStatus(204);
 }));
 
 app.get('/api/equipo', route(async (_req, res) => {
@@ -311,7 +361,6 @@ app.post('/api/contacto', route(async (req, res) => {
         creditType: clean(form.tipoCredito, 120),
         budget: clean(form.presupuesto, 120),
         zoneOfInterest: clean(form.zonaInteres, 255),
-        propertyId: clean(form.propiedadId, 255),
         source: 'landing-grupo-eleva'
       };
   let requestId;

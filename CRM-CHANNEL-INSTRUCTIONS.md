@@ -122,7 +122,7 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
     "budget": "$2.5M - $4.0M MXN",
     "zoneOfInterest": "Morelia",
     "source": "landing-grupo-eleva | landing-asesoria-gratuita",
-    "propertyId": "id de la propiedad de interés (opcional; decide la instancia que recibe el lead)",
+    "propertyId": "id de la propiedad de interés (opcional)",
     "requestId": "identificador del envío: repetirlo no duplica al cliente"
   }
   ```
@@ -135,6 +135,9 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
 2. Abre `/integracion.html`, entra con esa contraseña, guarda la URL del CRM e ingresa la clave y la contraseña del canal.
 3. El sitio sincroniza cada 5 minutos. Si el CRM pausa o revoca el canal, retira las propiedades; si solo está caído, conserva la última copia.
 4. Las solicitudes se guardan en `DATA_DIR` hasta que el CRM las confirma. Las que rechaza se muestran en el panel.
+
+5. En «Qué se muestra en la web» se enciende o apaga cada instancia, propiedad o producto. La selección se guarda en el CRM (`GET` y `PUT /global-channel/selection`).
+6. Cada propiedad abre el WhatsApp de la instancia principal, que el CRM entrega en `whatsapp`. Si falta, se usa el enlace general del sitio.
 
 Pruebas: `npm test`.
 

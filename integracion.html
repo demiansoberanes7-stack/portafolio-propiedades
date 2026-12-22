@@ -38,6 +38,10 @@
     .config-inline{display:flex;gap:10px;align-items:start}
     .config-inline input{margin-bottom:0;flex:1}
     @media(max-width:640px){.row,.meta{grid-template-columns:1fr}.config-inline{flex-direction:column}}
+    .switch{display:flex;align-items:center;gap:10px;margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:#0f172a;cursor:pointer}
+    .switch input{width:18px;height:18px;flex:none;margin:0;padding:0}
+    .switch span{flex:1;min-width:0}
+    .switch small{color:#64748b;font-weight:400}
   </style>
 </head>
 <body>
@@ -83,6 +87,16 @@
       <div id="instances-list" class="instances-wrap"></div>
       <p style="margin:12px 0 0;font-size:12px;color:#64748b">Última sincronización: <strong id="meta-sync">—</strong></p>
       <p id="meta-error" class="status" style="color:#b91c1c"></p>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <h1>Qué se muestra en la web</h1>
+      </div>
+      <p class="sub">Las propiedades de todas las instancias aparecen solas, también las de instancias nuevas. Los productos se encienden uno por uno. Es la misma selección que ves en el CRM.</p>
+      <p id="whatsapp-note" class="sub"></p>
+      <div id="selection-list" style="display:grid;gap:12px"></div>
+      <p id="selection-status" class="status" aria-live="polite"></p>
     </section>
 
     <section class="card">
