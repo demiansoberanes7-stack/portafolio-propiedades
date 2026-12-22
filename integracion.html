@@ -90,6 +90,19 @@
 
     <section class="card">
       <div class="head">
+        <h1>Redes Sociales y Podcast (Menú principal)</h1>
+        <button type="button" id="add-red-btn" class="btn-secondary">+ Agregar red</button>
+      </div>
+      <p class="sub">Agrega o edita el nombre y la URL de tus redes (Instagram, YouTube, Podcast, Google Business, TikTok, etc.). Solo las que tengan un enlace guardado aparecerán activas en la barra de navegación.</p>
+      <div id="redes-list" style="display:grid;gap:12px"></div>
+      <div class="actions" style="margin-top:18px">
+        <button type="button" id="save-redes-btn" class="btn-primary">Guardar redes sociales</button>
+      </div>
+      <p id="redes-status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <div class="head">
         <h1>Catálogo de servicios (Desarrollos)</h1>
         <button type="button" id="add-srv-btn" class="btn-secondary">+ Agregar servicio</button>
       </div>
@@ -236,6 +249,82 @@
     });
 
     fetch('/api/servicios').then(r => r.json()).then(d => { servicios = d.data || []; renderServicios(); }).catch(() => {});
+
+    // Redes Sociales
+    const redesList = document.getElementById('redes-list');
+    const redesStatus = document.getElementById('redes-status');
+    const defaultRedes = [
+      { id: 'red-1', nombre: 'Instagram', url: 'https://www.instagram.com/grupoeleva.mx/' },
+      { id: 'red-2', nombre: 'Facebook', url: 'https://www.facebook.com/gpoeleva' },
+      { id: 'red-3', nombre: 'YouTube', url: '' },
+      { id: 'red-4', nombre: 'Podcast', url: '' },
+      { id: 'red-5', nombre: 'Google Business', url: '' }
+    ];
+    let redes = [];
+
+    function renderRedes() {
+      redesList.innerHTML = redes.map((r, idx) => `
+        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#f8fafc;display:grid;grid-template-columns:1fr 1.6fr auto;gap:12px;align-items:end">
+          <div>
+            <label>Nombre de la red</label>
+            <input style="margin-bottom:0" data-ridx="${idx}" data-rkey="nombre" value="${r.nombre || ''}" placeholder="Ej. Podcast, Instagram, YouTube...">
+          </div>
+          <div>
+            <label>URL (si está vacía se oculta)</label>
+            <input style="margin-bottom:0" data-ridx="${idx}" data-rkey="url" type="url" value="${r.url || ''}" placeholder="https://...">
+          </div>
+          <button type="button" class="btn-danger" onclick="removeRed(${idx})">Eliminar</button>
+        </div>
+      `).join('');
+
+      redesList.querySelectorAll('input').forEach(el => {
+        el.addEventListener('input', () => {
+          redes[Number(el.dataset.ridx)][el.dataset.rkey] = el.value;
+        });
+      });
+    }
+
+    window.removeRed = (idx) => {
+      redes.splice(idx, 1);
+      renderRedes();
+    };
+
+    document.getElementById('add-red-btn').addEventListener('click', () => {
+      redes.push({ id: `red-${Date.now()}`, nombre: '', url: '' });
+      renderRedes();
+    });
+
+    document.getElementById('save-redes-btn').addEventListener('click', async () => {
+      redesStatus.textContent = 'Guardando redes sociales...';
+      localStorage.setItem('arveo_redes', JSON.stringify(redes));
+      try {
+        const res = await fetch('/api/redes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ redes })
+        });
+        const data = await res.json();
+        redesStatus.textContent = data.message || 'Redes guardadas.';
+      } catch {
+        redesStatus.textContent = 'Redes guardadas localmente (servidor no disponible).';
+      }
+    });
+
+    (async () => {
+      try {
+        const res = await fetch('/api/redes');
+        if (res.ok) {
+          const d = await res.json();
+          redes = Array.isArray(d.data) ? d.data : defaultRedes;
+        } else {
+          throw new Error();
+        }
+      } catch {
+        const saved = localStorage.getItem('arveo_redes');
+        redes = saved ? JSON.parse(saved) : defaultRedes;
+      }
+      renderRedes();
+    })();
   </script>
 </body>
 </html>

@@ -85,7 +85,34 @@ if (invGrid) {
 
 const menu = document.querySelector('.nav');
 document.querySelector('.menu-toggle').addEventListener('click', (event) => { const open = menu.classList.toggle('open'); event.currentTarget.setAttribute('aria-expanded', open); });
-document.querySelectorAll('.nav a').forEach(link => link.addEventListener('click', () => menu.classList.remove('open')));
+menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.classList.remove('open'); });
+
+const navSocialLinks = document.getElementById('nav-social-links');
+if (navSocialLinks) {
+  const renderNavRedes = (list) => {
+    const active = (Array.isArray(list) ? list : []).filter(r => r && r.nombre && r.url && r.url.trim() !== '');
+    if (!active.length) return;
+    navSocialLinks.innerHTML = active
+      .map(r => `<a href="${r.url.trim()}" target="_blank" rel="noreferrer">${r.nombre.trim()}</a>`)
+      .join('');
+  };
+
+  fetch('/api/redes')
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (res && Array.isArray(res.data)) {
+        renderNavRedes(res.data);
+        return;
+      }
+      throw new Error();
+    })
+    .catch(() => {
+      try {
+        const saved = localStorage.getItem('arveo_redes');
+        if (saved) renderNavRedes(JSON.parse(saved));
+      } catch {}
+    });
+}
 
 const galleryImages = [...document.querySelectorAll('.gallery-item img')].map(image => image.src);
 let galleryIndex = 0;

@@ -3,5 +3,6 @@ node_modules/
 data/properties-cache.json
 server/.lumark-config.json
 server/.servicios-config.json
+server/.redes-config.json
 wordpress-themes/
 *.zip

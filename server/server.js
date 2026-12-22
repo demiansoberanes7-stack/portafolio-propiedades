@@ -80,6 +80,24 @@ app.post('/api/admin/sync', async (req, res) => {
 
 const lumarkConfigPath = path.join(root, 'server', '.lumark-config.json');
 const serviciosConfigPath = path.join(root, 'server', '.servicios-config.json');
+const redesConfigPath = path.join(root, 'server', '.redes-config.json');
+
+const defaultRedes = [
+  { id: 'red-1', nombre: 'Instagram', url: 'https://www.instagram.com/grupoeleva.mx/' },
+  { id: 'red-2', nombre: 'Facebook', url: 'https://www.facebook.com/gpoeleva' },
+  { id: 'red-3', nombre: 'YouTube', url: '' },
+  { id: 'red-4', nombre: 'Podcast', url: '' },
+  { id: 'red-5', nombre: 'Google Business', url: '' }
+];
+
+async function readRedes() {
+  try {
+    const data = JSON.parse(await fs.readFile(redesConfigPath, 'utf8'));
+    return Array.isArray(data) ? data : defaultRedes;
+  } catch {
+    return defaultRedes;
+  }
+}
 
 const defaultServicios = [
   {
@@ -438,6 +456,24 @@ app.post('/api/servicios', async (req, res) => {
   if (!items) return res.status(400).json({ message: 'Formato inválido de servicios.' });
   await fs.writeFile(serviciosConfigPath, JSON.stringify(items, null, 2));
   res.json({ ok: true, message: `Catálogo guardado (${items.length} servicios).`, data: items });
+});
+
+app.get('/api/redes', async (_req, res) => {
+  res.json({ data: await readRedes() });
+});
+
+app.post('/api/redes', async (req, res) => {
+  const items = Array.isArray(req.body?.redes) ? req.body.redes : null;
+  if (!items) return res.status(400).json({ message: 'Formato inválido de redes sociales.' });
+  const cleaned = items
+    .map((r, i) => ({
+      id: r.id || `red-${Date.now()}-${i}`,
+      nombre: String(r.nombre || '').trim(),
+      url: String(r.url || '').trim()
+    }))
+    .filter(r => r.nombre);
+  await fs.writeFile(redesConfigPath, JSON.stringify(cleaned, null, 2));
+  res.json({ ok: true, message: `Redes sociales guardadas (${cleaned.filter(r => r.url).length} activas).`, data: cleaned });
 });
 
 app.use(express.static(root, { extensions: ['html'] }));
