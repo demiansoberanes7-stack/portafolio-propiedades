@@ -12,11 +12,40 @@
     <a href="index.html" class="wordmark">GRUPO ELEVA</a>
     <a href="index.html">Volver al sitio</a>
   </header>
-  <main class="door-catalog" aria-label="Catálogo de propiedades">
+  <main class="properties-main" id="crm-catalog" aria-label="Catálogo de propiedades" hidden>
+    <section class="property-detail" id="property-detail" hidden></section>
+    <div id="catalog-list">
+      <div class="properties-intro">
+        <p class="eyebrow">INVENTARIO</p>
+        <h1>Propiedades</h1>
+      </div>
+      <form class="filters" id="property-filters">
+        <label>Buscar<input type="search" name="q" placeholder="Nombre, zona o tipo"></label>
+        <label>Ubicación<input type="text" name="ubicacion"></label>
+        <label>Tipo<select name="tipo"><option value="">Todos</option></select></label>
+        <label>Operación<select name="operacion"><option value="">Todas</option></select></label>
+        <label>Precio mínimo<input type="number" name="minPrecio" min="0" step="1000"></label>
+        <label>Precio máximo<input type="number" name="maxPrecio" min="0" step="1000"></label>
+        <button type="submit">Filtrar</button>
+      </form>
+      <p class="status" id="properties-status" aria-live="polite"></p>
+      <div class="property-viewport"><div class="property-track" id="property-grid"></div></div>
+      <div class="property-controls">
+        <div class="property-buttons">
+          <button type="button" id="property-prev" aria-label="Propiedades anteriores">←</button>
+          <button type="button" id="property-next" aria-label="Propiedades siguientes">→</button>
+        </div>
+        <div class="property-dots" id="property-dots"></div>
+      </div>
+    </div>
+  </main>
+  <!-- Respaldo mientras el CRM no esté conectado. -->
+  <main class="door-catalog" id="door-catalog" aria-label="Catálogo de propiedades en Door" hidden>
     <div class="door-frame">
-      <iframe src="https://ver.door.mx/sitio?id=JWq7pHhWTCShi9lFjfg0SKOIzOz2" title="Catálogo de propiedades Grupo Eleva" loading="eager" allow="fullscreen"></iframe>
+      <iframe data-src="https://ver.door.mx/sitio?id=JWq7pHhWTCShi9lFjfg0SKOIzOz2" title="Catálogo de propiedades Grupo Eleva" allow="fullscreen"></iframe>
     </div>
     <p class="door-fallback">¿No carga el catálogo? <a href="https://ver.door.mx/sitio?id=JWq7pHhWTCShi9lFjfg0SKOIzOz2" target="_blank" rel="noopener noreferrer">Abrirlo directamente en Door</a>.</p>
   </main>
+  <script src="properties.js"></script>
 </body>
 </html>

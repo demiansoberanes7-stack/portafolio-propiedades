@@ -121,9 +121,22 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
     "creditType": "Bancario / Hipotecario",
     "budget": "$2.5M - $4.0M MXN",
     "zoneOfInterest": "Morelia",
-    "source": "landing-grupo-eleva | landing-asesoria-gratuita"
+    "source": "landing-grupo-eleva | landing-asesoria-gratuita",
+    "propertyId": "id de la propiedad de interés (opcional; decide la instancia que recibe el lead)",
+    "requestId": "identificador del envío: repetirlo no duplica al cliente"
   }
   ```
+
+---
+
+## Poner en marcha el sitio
+
+1. En el hosting del sitio define `ADMIN_PASSWORD`, `PUBLIC_ORIGIN`, `TRUST_PROXY` y `DATA_DIR` (una carpeta persistente). Están explicadas en `.env.example`.
+2. Abre `/integracion.html`, entra con esa contraseña, guarda la URL del CRM e ingresa la clave y la contraseña del canal.
+3. El sitio sincroniza cada 5 minutos. Si el CRM pausa o revoca el canal, retira las propiedades; si solo está caído, conserva la última copia.
+4. Las solicitudes se guardan en `DATA_DIR` hasta que el CRM las confirma. Las que rechaza se muestran en el panel.
+
+Pruebas: `npm test`.
 
 ---
 

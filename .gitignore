@@ -4,5 +4,7 @@ data/properties-cache.json
 server/.lumark-config.json
 server/.servicios-config.json
 server/.redes-config.json
+server/.leads-pendientes.json
+server/.*.tmp
 wordpress-themes/
 *.zip

@@ -1,0 +1,232 @@
+const esc = value => String(value ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
+
+const badge = document.getElementById('conn-badge');
+const statusMsg = document.getElementById('status-msg');
+const configMsg = document.getElementById('config-msg');
+const metaCrm = document.getElementById('meta-crm');
+const metaHash = document.getElementById('meta-hash');
+const metaInstances = document.getElementById('meta-instances');
+const metaTotal = document.getElementById('meta-total');
+const metaSync = document.getElementById('meta-sync');
+const instancesList = document.getElementById('instances-list');
+const crmUrlConfig = document.getElementById('crmUrlConfig');
+
+function renderLeads(leads) {
+  document.getElementById('leads-pending').textContent = leads?.pending ?? 0;
+  const list = document.getElementById('leads-rejected');
+  list.innerHTML = (leads?.rejected || []).map(lead => `
+    <div style="border:1px solid #fecaca;border-radius:12px;padding:14px;background:#fef2f2;font-size:14px">
+      <strong>${esc(lead.name)}</strong> · ${esc(lead.phone)} ${esc(lead.email)}
+      <p class="sub" style="margin:6px 0">El CRM no la aceptó: ${esc(lead.lastError)}. Regístrala a mano y luego descártala.</p>
+      <button type="button" class="btn-danger" data-discard="${esc(lead.requestId)}">Descartar</button>
+    </div>`).join('');
+  list.querySelectorAll('[data-discard]').forEach(button => button.addEventListener('click', async () => {
+    if (!window.confirm('¿Descartar esta solicitud? Sus datos se borrarán.')) return;
+    await fetch(`/api/integracion/leads/${encodeURIComponent(button.dataset.discard)}`, { method: 'DELETE' });
+    loadStatus();
+  }));
+}
+
+async function loadStatus() {
+  try {
+    const res = await fetch('/api/integracion');
+    const data = await res.json();
+    badge.textContent = data.suspended ? 'Pausado por el CRM' : data.connected ? 'Conectado' : 'Desconectado';
+    badge.classList.toggle('ok', Boolean(data.connected && !data.suspended));
+    document.getElementById('meta-error').textContent = data.lastError || '';
+    renderLeads(data.leads);
+    metaCrm.textContent = data.crmUrl || '—';
+    metaHash.textContent = data.maskedHash || '—';
+    metaInstances.textContent = data.totalInstances ?? 0;
+    metaTotal.textContent = data.totalItems ?? 0;
+    metaSync.textContent = data.lastSync ? new Date(data.lastSync).toLocaleString('es-MX') : '—';
+    if (data.crmUrl && !crmUrlConfig.value) crmUrlConfig.value = data.crmUrl;
+
+    const insts = Array.isArray(data.instances) ? data.instances : [];
+    instancesList.innerHTML = insts.map(i =>
+      `<span class="instance-chip">${esc(i.name || i.id)}: ${Number(i.total) || 0} prop.</span>`
+    ).join('');
+  } catch {
+    statusMsg.textContent = 'No se pudo consultar el estado de la integración.';
+  }
+}
+
+document.getElementById('integracion-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  statusMsg.textContent = 'Validando clave, contraseña y sincronizando instancias...';
+  const payload = {
+    channelKey: document.getElementById('channelKey').value.trim(),
+    channelPassword: document.getElementById('channelPassword').value.trim(),
+    crmUrl: crmUrlConfig.value.trim()
+  };
+  const res = await fetch('/api/integracion/connect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  statusMsg.textContent = data.message || (res.ok ? 'Canal vinculado.' : 'Error al conectar.');
+  loadStatus();
+});
+
+document.getElementById('config-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  configMsg.textContent = 'Guardando URL del CRM...';
+  const res = await fetch('/api/integracion/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ crmUrl: crmUrlConfig.value.trim() })
+  });
+  const data = await res.json();
+  configMsg.textContent = data.message || 'Configuración guardada.';
+  loadStatus();
+});
+
+document.getElementById('sync-btn').addEventListener('click', async () => {
+  statusMsg.textContent = 'Sincronizando inventario de todas las instancias...';
+  const res = await fetch('/api/integracion/sync', { method: 'POST' });
+  const data = await res.json();
+  statusMsg.textContent = data.message || 'Sincronización completada.';
+  loadStatus();
+});
+
+document.getElementById('disconnect-btn').addEventListener('click', async () => {
+  const res = await fetch('/api/integracion/disconnect', { method: 'POST' });
+  const data = await res.json();
+  statusMsg.textContent = data.message || 'Canal desconectado.';
+  loadStatus();
+});
+
+loadStatus();
+
+const srvList = document.getElementById('srv-list');
+const srvStatus = document.getElementById('srv-status');
+let servicios = [];
+
+function renderServicios() {
+  srvList.innerHTML = servicios.map((s, idx) => `
+    <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;background:#f8fafc">
+      <div class="row">
+        <div><label>Título</label><input data-idx="${idx}" data-key="titulo" value="${esc(s.titulo)}" placeholder="Ej. Comercialización"></div>
+        <div><label>Costo</label><input data-idx="${idx}" data-key="costo" value="${esc(s.costo)}" placeholder="Ej. Desde $4,500 MXN"></div>
+      </div>
+      <label>Descripción</label>
+      <textarea data-idx="${idx}" data-key="descripcion" rows="2" placeholder="Describe el servicio...">${esc(s.descripcion)}</textarea>
+      <div class="row">
+        <div><label>Fotografía (URL o ruta)</label><input data-idx="${idx}" data-key="foto" value="${esc(s.foto)}" placeholder="assets/preventa.png"></div>
+        <div><label>Texto del CTA</label><input data-idx="${idx}" data-key="cta" value="${esc(s.cta)}" placeholder="Cotizar servicio ↗"></div>
+      </div>
+      <div class="row" style="align-items:end">
+        <div><label>Vínculo de WhatsApp</label><input data-idx="${idx}" data-key="whatsapp" value="${esc(s.whatsapp)}" placeholder="https://wa.link/3eb1xh"></div>
+        <div style="margin-bottom:16px"><button type="button" class="btn-danger" data-remove-srv="${idx}">Eliminar</button></div>
+      </div>
+    </div>
+  `).join('');
+
+  srvList.querySelectorAll('[data-remove-srv]').forEach(el => el.addEventListener('click', () => removeSrv(Number(el.dataset.removeSrv))));
+  srvList.querySelectorAll('input, textarea').forEach(el => {
+    el.addEventListener('input', () => {
+      servicios[Number(el.dataset.idx)][el.dataset.key] = el.value;
+    });
+  });
+}
+
+const removeSrv = (idx) => {
+  servicios.splice(idx, 1);
+  renderServicios();
+};
+
+document.getElementById('add-srv-btn').addEventListener('click', () => {
+  servicios.push({ id: `srv-${Date.now()}`, foto: 'assets/preventa.png', titulo: '', descripcion: '', costo: '', cta: 'Solicitar información ↗', whatsapp: 'https://wa.link/3eb1xh' });
+  renderServicios();
+});
+
+document.getElementById('save-srv-btn').addEventListener('click', async () => {
+  srvStatus.textContent = 'Guardando catálogo...';
+  const res = await fetch('/api/servicios', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ servicios })
+  });
+  const data = await res.json();
+  srvStatus.textContent = data.message || 'Catálogo guardado.';
+});
+
+fetch('/api/servicios').then(r => r.json()).then(d => { servicios = d.data || []; renderServicios(); }).catch(() => {});
+
+// Redes Sociales
+const redesList = document.getElementById('redes-list');
+const redesStatus = document.getElementById('redes-status');
+const defaultRedes = [
+  { id: 'red-1', nombre: 'Instagram', url: 'https://www.instagram.com/grupoeleva.mx/' },
+  { id: 'red-2', nombre: 'Facebook', url: 'https://www.facebook.com/gpoeleva' },
+  { id: 'red-3', nombre: 'YouTube', url: '' },
+  { id: 'red-4', nombre: 'Podcast', url: '' },
+  { id: 'red-5', nombre: 'Google Business', url: '' }
+];
+let redes = [];
+
+function renderRedes() {
+  redesList.innerHTML = redes.map((r, idx) => `
+    <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#f8fafc;display:grid;grid-template-columns:1fr 1.6fr auto;gap:12px;align-items:end">
+      <div>
+        <label>Nombre de la red</label>
+        <input style="margin-bottom:0" data-ridx="${idx}" data-rkey="nombre" value="${esc(r.nombre)}" placeholder="Ej. Podcast, Instagram, YouTube...">
+      </div>
+      <div>
+        <label>URL (si está vacía se oculta)</label>
+        <input style="margin-bottom:0" data-ridx="${idx}" data-rkey="url" type="url" value="${esc(r.url)}" placeholder="https://...">
+      </div>
+      <button type="button" class="btn-danger" data-remove-red="${idx}">Eliminar</button>
+    </div>
+  `).join('');
+
+  redesList.querySelectorAll('[data-remove-red]').forEach(el => el.addEventListener('click', () => removeRed(Number(el.dataset.removeRed))));
+  redesList.querySelectorAll('input').forEach(el => {
+    el.addEventListener('input', () => {
+      redes[Number(el.dataset.ridx)][el.dataset.rkey] = el.value;
+    });
+  });
+}
+
+const removeRed = (idx) => {
+  redes.splice(idx, 1);
+  renderRedes();
+};
+
+document.getElementById('add-red-btn').addEventListener('click', () => {
+  redes.push({ id: `red-${Date.now()}`, nombre: '', url: '' });
+  renderRedes();
+});
+
+document.getElementById('save-redes-btn').addEventListener('click', async () => {
+  redesStatus.textContent = 'Guardando redes sociales...';
+  localStorage.setItem('arveo_redes', JSON.stringify(redes));
+  try {
+    const res = await fetch('/api/redes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ redes })
+    });
+    const data = await res.json();
+    redesStatus.textContent = data.message || 'Redes guardadas.';
+  } catch {
+    redesStatus.textContent = 'Redes guardadas localmente (servidor no disponible).';
+  }
+});
+
+(async () => {
+  try {
+    const res = await fetch('/api/redes');
+    if (res.ok) {
+      const d = await res.json();
+      redes = Array.isArray(d.data) ? d.data : defaultRedes;
+    } else {
+      throw new Error();
+    }
+  } catch {
+    const saved = localStorage.getItem('arveo_redes');
+    redes = saved ? JSON.parse(saved) : defaultRedes;
+  }
+  renderRedes();
+})();

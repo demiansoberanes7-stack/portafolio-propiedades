@@ -1,5 +1,7 @@
 const slides = [...document.querySelectorAll('.hero-slide')];
-window.addEventListener('load', () => window.scrollTo(0, 0));
+const interestSlug = new URLSearchParams(window.location.search).get('propiedad');
+window.addEventListener('load', () => { if (!interestSlug) window.scrollTo(0, 0); });
+const esc = value => String(value ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 const dots = document.querySelector('.hero-dots');
 if (slides.length && dots) {
   let current = 0;
@@ -99,13 +101,17 @@ if (invGrid) {
   fetch('/api/inventario')
     .then(r => r.ok ? r.json() : null)
     .then(res => {
-      if (!res || !Array.isArray(res.data) || !res.data.length) return;
+      if (!res || !Array.isArray(res.data)) return;
+      if (!res.data.length) {
+        invGrid.innerHTML = '<p>Pronto publicaremos nuevos desarrollos.</p>';
+        return;
+      }
       invGrid.innerHTML = res.data.map(item => `
         <article class="watsi-dev-card">
-          <a href="${item.url || 'propiedades.html'}">
-            <div class="watsi-dev-media"><img src="${item.imagen || 'assets/romano.jpg'}" alt="${item.titulo || 'Desarrollo'}" loading="lazy"></div>
-            <h3>${item.titulo || 'Desarrollo'}</h3>
-            <p>${item.subtitulo || ''}</p>
+          <a href="${esc(item.url || 'propiedades.html')}">
+            <div class="watsi-dev-media"><img src="${esc(item.imagen || 'assets/romano.jpg')}" alt="${esc(item.titulo || 'Desarrollo')}" loading="lazy"></div>
+            <h3>${esc(item.titulo || 'Desarrollo')}</h3>
+            <p>${esc(item.subtitulo)}</p>
             <span class="watsi-dev-link">Ver detalle ${arrowIcon}</span>
           </a>
         </article>
@@ -168,13 +174,13 @@ if (teamGrid) {
       if (!res || !Array.isArray(res.data) || !res.data.length) return;
       teamGrid.innerHTML = res.data.map(m => {
         const initials = (m.nombre || 'GE').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
-        const avatar = m.foto ? `<img src="${m.foto}" alt="${m.nombre}">` : initials;
+        const avatar = m.foto ? `<img src="${esc(m.foto)}" alt="${esc(m.nombre)}">` : esc(initials);
         return `
           <article class="team-card">
             <div class="team-avatar">${avatar}</div>
-            <h3>${m.nombre}</h3>
-            <p class="team-role">${m.rol}</p>
-            <a class="team-contact" href="mailto:${m.correo}">${m.correo}</a>
+            <h3>${esc(m.nombre)}</h3>
+            <p class="team-role">${esc(m.rol)}</p>
+            <a class="team-contact" href="mailto:${esc(m.correo)}">${esc(m.correo)}</a>
           </article>
         `;
       }).join('');
@@ -223,12 +229,31 @@ document.querySelector('#contact-form').addEventListener('submit', async event =
     });
     const data = await res.json();
     status.textContent = data.message || 'Gracias. Tu solicitud ha sido enviada.';
-    if (res.ok) form.reset();
+    if (res.ok) {
+      const propiedadId = form.elements.propiedadId.value;
+      form.reset();
+      form.elements.propiedadId.value = propiedadId;
+    }
   } catch {
-    status.textContent = 'Gracias. Tu mensaje ha sido enviado.';
-    form.reset();
+    status.textContent = 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.';
   }
 });
+
+// Llega desde el detalle de una propiedad: el CRM asigna la solicitud a su instancia.
+if (interestSlug) {
+  fetch(`/api/propiedades/${encodeURIComponent(interestSlug)}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (!res?.data) return;
+      document.getElementById('propiedad-id').value = res.data.id;
+      const note = document.getElementById('contact-property');
+      note.textContent = `Propiedad de interés: ${res.data.titulo}`;
+      note.hidden = false;
+      if (zoneInput && !zoneInput.value) zoneInput.value = res.data.ubicacion || '';
+    })
+    .catch(() => {})
+    .finally(() => document.getElementById('contacto').scrollIntoView());
+}
 
 const servicesGrid = document.getElementById('services-grid');
 if (servicesGrid) {
