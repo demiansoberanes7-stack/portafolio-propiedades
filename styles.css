@@ -1712,3 +1712,15 @@ body.theme-dark .contact-details a {
     max-width: none;
   }
 }
+
+.property-only-fields,
+.service-only-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+}
+
+.property-only-fields.is-hidden,
+.service-only-fields.is-hidden {
+  display: none !important;
+}

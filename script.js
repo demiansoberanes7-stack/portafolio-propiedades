@@ -58,6 +58,37 @@ if (watsiTabs.length) {
       if (srvSection) srvSection.classList.toggle('is-hidden', !isDesarrollos);
       if (heroImg) heroImg.src = isDesarrollos ? 'assets/zorrito.jpg' : 'assets/hero-person.png';
       document.body.classList.toggle('theme-dark', isDesarrollos);
+
+      // Switch contact form between Propiedades and Servicios (Asesorías gratuitas)
+      const propFields = document.querySelector('.property-only-fields');
+      const srvFields = document.querySelector('.service-only-fields');
+      const contactEyebrow = document.getElementById('contact-eyebrow');
+      const contactTitle = document.getElementById('contact-title');
+      const contactNote = document.getElementById('contact-note');
+      const contactBtnText = document.getElementById('contact-submit-text');
+
+      if (propFields && srvFields) {
+        propFields.classList.toggle('is-hidden', isDesarrollos);
+        srvFields.classList.toggle('is-hidden', !isDesarrollos);
+        propFields.querySelectorAll('input, select').forEach(el => {
+          el.disabled = isDesarrollos;
+          if (!isDesarrollos) el.setAttribute('required', '');
+          else el.removeAttribute('required');
+        });
+        srvFields.querySelectorAll('select, textarea').forEach(el => {
+          el.disabled = !isDesarrollos;
+          if (el.tagName === 'SELECT') {
+            if (isDesarrollos) el.setAttribute('required', '');
+            else el.removeAttribute('required');
+          }
+        });
+      }
+      if (contactEyebrow) contactEyebrow.textContent = isDesarrollos ? 'ASESORÍA GRATUITA' : 'HABLEMOS';
+      if (contactTitle) contactTitle.innerHTML = isDesarrollos ? 'Agenda tu<br>asesoría gratuita.' : 'El siguiente paso<br>comienza aquí.';
+      if (contactNote) contactNote.textContent = isDesarrollos
+        ? 'Cuéntanos qué tema quieres aprender o resolver. Te conectamos con un especialista sin costo para guiarte paso a paso.'
+        : 'Cuéntanos qué tipo de crédito, presupuesto y zona buscas. Tu solicitud se registra directo en nuestro CRM para asignarte un asesor.';
+      if (contactBtnText) contactBtnText.textContent = isDesarrollos ? 'Solicitar asesoría gratuita' : 'Enviar solicitud';
     });
   });
 }
