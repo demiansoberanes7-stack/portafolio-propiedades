@@ -1580,8 +1580,8 @@ body.theme-dark .contact-details a {
    Step / Perfilamiento Split Section (replaces Team Grid)
    ========================================================================== */
 #nosotros.team-section {
-  background: #ffffff !important;
-  color: #0f172a !important;
+  background: #000000 !important;
+  color: #ffffff !important;
 }
 
 .step-split {
@@ -1602,7 +1602,7 @@ body.theme-dark .contact-details a {
   font-size: clamp(92px, 10vw, 136px);
   font-weight: 800;
   line-height: 0.85;
-  color: #0a52cc;
+  color: #d4af37;
   letter-spacing: -0.04em;
 }
 
@@ -1612,14 +1612,14 @@ body.theme-dark .contact-details a {
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
-  color: #0f172a;
+  color: #ffffff;
 }
 
 .step-desc {
   margin: 0 0 20px;
   font-size: 16px;
   line-height: 1.65;
-  color: #334155;
+  color: #a3a3a3;
   max-width: 440px;
 }
 
@@ -1627,7 +1627,7 @@ body.theme-dark .contact-details a {
   display: inline-block;
   font-size: 15px;
   font-weight: 600;
-  color: #0a52cc;
+  color: #d4af37;
   text-decoration: none;
 }
 
@@ -1643,7 +1643,8 @@ body.theme-dark .contact-details a {
 .step-media {
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  border: 1px solid #262626;
 }
 
 .step-media img {
@@ -1657,11 +1658,11 @@ body.theme-dark .contact-details a {
   position: absolute;
   left: -32px;
   bottom: 0;
-  background: #ffffff;
+  background: #111111;
   border-radius: 16px;
   padding: 18px 22px;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(212, 175, 55, 0.3);
   max-width: 340px;
   z-index: 2;
 }
@@ -1672,7 +1673,7 @@ body.theme-dark .contact-details a {
   gap: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: #d4af37;
   margin-bottom: 6px;
 }
 
@@ -1680,7 +1681,7 @@ body.theme-dark .contact-details a {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #34d399;
+  background: #d4af37;
   display: inline-block;
 }
 
@@ -1688,14 +1689,14 @@ body.theme-dark .contact-details a {
   display: block;
   font-size: 17px;
   font-weight: 700;
-  color: #0f172a;
+  color: #ffffff;
   margin-bottom: 4px;
 }
 
 .step-float-card p {
   margin: 0;
   font-size: 13px;
-  color: #64748b;
+  color: #a3a3a3;
 }
 
 @media (max-width: 900px) {
