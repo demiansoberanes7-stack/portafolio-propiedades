@@ -9,6 +9,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: number('PORT', 3000),
   publicOrigin: process.env.PUBLIC_ORIGIN || 'http://localhost:3000',
+  trustProxy: number('TRUST_PROXY', 0),
   door: {
     baseUrl: (process.env.DOOR_API_BASE_URL || '').replace(/\/$/, ''),
     apiKey: process.env.DOOR_API_KEY || '',

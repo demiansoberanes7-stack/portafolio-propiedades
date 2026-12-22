@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
   <title>Integración Lumark Connect | Grupo Eleva</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -22,7 +23,7 @@
     input,textarea{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14px;margin-bottom:16px;background:#f8fafc}
     input:focus,textarea:focus{outline:none;border-color:#0a52cc;background:#fff}
     .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
     button{border:0;border-radius:999px;padding:12px 20px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
     .btn-primary{background:#0a0a0a;color:#fff}
     .btn-primary:hover{background:#1e293b}
@@ -33,67 +34,81 @@
     .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0}
     .meta div span{display:block;font-size:11px;color:#64748b;text-transform:uppercase}
     .meta div strong{font-size:15px;color:#0f172a;word-break:break-word}
-    .instances-wrap{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
-    .instance-chip{font-size:12px;font-weight:600;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 12px;border-radius:999px}
-    .config-inline{display:flex;gap:10px;align-items:start}
-    .config-inline input{margin-bottom:0;flex:1}
-    @media(max-width:640px){.row,.meta{grid-template-columns:1fr}.config-inline{flex-direction:column}}
+    .panel{display:grid;gap:20px}
+    [hidden]{display:none!important}
+    @media(max-width:640px){.row,.meta,.red{grid-template-columns:1fr!important}}
+    .switch{display:flex;align-items:center;gap:10px;margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:#0f172a;cursor:pointer}
+    .switch input{width:18px;height:18px;flex:none;margin:0;padding:0}
+    .switch span{flex:1;min-width:0}
+    .switch small{color:#64748b;font-weight:400}
   </style>
 </head>
 <body>
   <header class="topbar">
     <strong>Lumark Connect · Panel de Integración</strong>
-    <a href="/">← Volver al sitio</a>
+    <a href="index.html">← Volver al sitio</a>
   </header>
 
   <main class="wrap">
     <section class="card">
       <div class="head">
-        <h1>Conectar canal Multi-Instancia (Clave + Contraseña)</h1>
-        <span id="conn-badge" class="badge">Desconectado</span>
+        <h1>Conexión con el CRM</h1>
+        <span id="conn-badge" class="badge">Sin entrar</span>
       </div>
-      <p class="sub">Ingresa la <strong>Clave generada</strong> y la <strong>Contraseña</strong> emitidas exclusivamente por el <strong>Administrador de la instancia principal</strong> desde el apartado de Monitoreo y Conexión del CRM.</p>
-
-      <form id="integracion-form">
+      <form id="login">
+        <p class="sub">Escribe la <strong>clave</strong> y la <strong>contraseña</strong> que el administrador de la instancia principal creó en el CRM, en Configuración → Monitoreo y Conexión Web. Se olvidan al cerrar esta pestaña.</p>
         <div class="row">
           <div>
-            <label for="channelKey">Clave generada del canal</label>
-            <input id="channelKey" type="text" placeholder="Ej. lmk_global_9f8a7b..." required>
+            <label for="channelKey">Clave de la conexión</label>
+            <input id="channelKey" type="text" autocomplete="username" placeholder="lmk_global_..." required>
           </div>
           <div>
-            <label for="channelPassword">Contraseña del canal</label>
-            <input id="channelPassword" type="password" placeholder="Contraseña asignada en el CRM" required>
+            <label for="channelPassword">Contraseña</label>
+            <input id="channelPassword" type="password" autocomplete="current-password" required>
           </div>
         </div>
-
-        <div class="actions">
-          <button type="submit" class="btn-primary">Autenticar y sincronizar instancias</button>
-          <button type="button" id="sync-btn" class="btn-secondary">Sincronizar ahora</button>
-          <button type="button" id="disconnect-btn" class="btn-danger">Desconectar</button>
-        </div>
-        <p id="status-msg" class="status" aria-live="polite"></p>
+        <button type="submit" class="btn-primary">Entrar</button>
       </form>
-
-      <div class="meta">
-        <div><span>CRM conectado</span><strong id="meta-crm">—</strong></div>
-        <div><span>Clave activa</span><strong id="meta-hash">—</strong></div>
-        <div><span>Instancias CRM</span><strong id="meta-instances">0</strong></div>
-        <div><span>Propiedades totales</span><strong id="meta-total">0</strong></div>
+      <div id="connection" hidden>
+        <div class="meta">
+          <div><span>Conexión</span><strong id="meta-name"></strong></div>
+          <div><span>Clave</span><strong id="meta-key"></strong></div>
+          <div><span>Instancias</span><strong id="meta-instances"></strong></div>
+          <div><span>Artículos en la web</span><strong id="meta-total"></strong></div>
+        </div>
+        <p id="whatsapp-note" class="sub" style="margin:16px 0"></p>
+        <button type="button" id="logout-btn" class="btn-secondary">Salir del panel</button>
       </div>
-      <div id="instances-list" class="instances-wrap"></div>
-      <p style="margin:12px 0 0;font-size:12px;color:#64748b">Última sincronización: <strong id="meta-sync">—</strong></p>
+      <p id="status-msg" class="status" aria-live="polite"></p>
+    </section>
+
+    <div id="panel" class="panel" hidden>
+    <section class="card">
+      <div class="head">
+        <h1>Qué se muestra en la web</h1>
+      </div>
+      <p class="sub">Las propiedades de todas las instancias aparecen solas, también las de instancias nuevas. Los productos se encienden uno por uno. Es la misma selección que ves en el CRM.</p>
+      <div id="selection-list" style="display:grid;gap:12px"></div>
+      <p id="selection-status" class="status" aria-live="polite"></p>
     </section>
 
     <section class="card">
       <div class="head">
-        <h1>Configuración del servidor CRM</h1>
+        <h1>Datos de contacto de la web</h1>
       </div>
-      <p class="sub">Define la URL base de tu CRM si tu Hash es corto (no incluye el dominio). Si usas un Hash completo (Base64 o <code>url|hash</code>), este campo se completa automáticamente.</p>
-      <form id="config-form" class="config-inline">
-        <input id="crmUrlConfig" type="url" placeholder="https://crm.tudominio.com" required>
-        <button type="submit" class="btn-secondary">Guardar URL</button>
+      <p class="sub">Aparecen en la sección de contacto, el pie de página y el botón flotante de WhatsApp. Las propiedades abren el WhatsApp de la instancia principal; este solo se usa si el CRM no informa uno.</p>
+      <form id="contact-config">
+        <div class="row">
+          <div><label for="contact-telefono">Teléfono</label><input id="contact-telefono" name="telefono" type="tel" required></div>
+          <div><label for="contact-correo">Correo</label><input id="contact-correo" name="correo" type="email" required></div>
+          <div><label for="contact-whatsapp">WhatsApp general (número o enlace)</label><input id="contact-whatsapp" name="whatsapp" type="text" required></div>
+          <div><label for="contact-privacidad">Aviso de privacidad (enlace)</label><input id="contact-privacidad" name="privacidad" type="url" required></div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-primary">Guardar datos de contacto</button>
+        </div>
+        <p id="contact-status" class="status" aria-live="polite"></p>
       </form>
-      <p id="config-msg" class="status" aria-live="polite"></p>
     </section>
 
     <section class="card">
@@ -103,7 +118,7 @@
       </div>
       <p class="sub">Agrega o edita el nombre y la URL de tus redes (Instagram, YouTube, Podcast, Google Business, TikTok, etc.). Solo las que tengan un enlace guardado aparecerán activas en la barra de navegación.</p>
       <div id="redes-list" style="display:grid;gap:12px"></div>
-      <div class="actions" style="margin-top:18px">
+      <div class="actions">
         <button type="button" id="save-redes-btn" class="btn-primary">Guardar redes sociales</button>
       </div>
       <p id="redes-status" class="status" aria-live="polite"></p>
@@ -116,224 +131,15 @@
       </div>
       <p class="sub">Edita los servicios de gestión inmobiliaria que aparecen cuando el usuario selecciona <strong>Desarrollos</strong> (foto, título, descripción, costo, CTA y vínculo de WhatsApp).</p>
       <div id="srv-list" style="display:grid;gap:16px"></div>
-      <div class="actions" style="margin-top:18px">
+      <div class="actions">
         <button type="button" id="save-srv-btn" class="btn-primary">Guardar catálogo de servicios</button>
       </div>
       <p id="srv-status" class="status" aria-live="polite"></p>
     </section>
+    </div>
   </main>
 
-  <script>
-    const badge = document.getElementById('conn-badge');
-    const statusMsg = document.getElementById('status-msg');
-    const configMsg = document.getElementById('config-msg');
-    const metaCrm = document.getElementById('meta-crm');
-    const metaHash = document.getElementById('meta-hash');
-    const metaInstances = document.getElementById('meta-instances');
-    const metaTotal = document.getElementById('meta-total');
-    const metaSync = document.getElementById('meta-sync');
-    const instancesList = document.getElementById('instances-list');
-    const crmUrlConfig = document.getElementById('crmUrlConfig');
-
-    async function loadStatus() {
-      try {
-        const res = await fetch('/api/integracion');
-        const data = await res.json();
-        badge.textContent = data.connected ? 'Conectado' : 'Desconectado';
-        badge.classList.toggle('ok', Boolean(data.connected));
-        metaCrm.textContent = data.crmUrl || '—';
-        metaHash.textContent = data.maskedHash || '—';
-        metaInstances.textContent = data.totalInstances ?? 0;
-        metaTotal.textContent = data.totalItems ?? 0;
-        metaSync.textContent = data.lastSync ? new Date(data.lastSync).toLocaleString('es-MX') : '—';
-        if (data.crmUrl && !crmUrlConfig.value) crmUrlConfig.value = data.crmUrl;
-
-        const insts = Array.isArray(data.instances) ? data.instances : [];
-        instancesList.innerHTML = insts.map(i =>
-          `<span class="instance-chip">${i.name || i.id}: ${i.total ?? 0} prop.</span>`
-        ).join('');
-      } catch {
-        statusMsg.textContent = 'No se pudo consultar el estado de la integración.';
-      }
-    }
-
-    document.getElementById('integracion-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      statusMsg.textContent = 'Validando clave, contraseña y sincronizando instancias...';
-      const payload = {
-        channelKey: document.getElementById('channelKey').value.trim(),
-        channelPassword: document.getElementById('channelPassword').value.trim(),
-        crmUrl: crmUrlConfig.value.trim()
-      };
-      const res = await fetch('/api/integracion/connect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      statusMsg.textContent = data.message || (res.ok ? 'Canal vinculado.' : 'Error al conectar.');
-      loadStatus();
-    });
-
-    document.getElementById('config-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      configMsg.textContent = 'Guardando URL del CRM...';
-      const res = await fetch('/api/integracion/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ crmUrl: crmUrlConfig.value.trim() })
-      });
-      const data = await res.json();
-      configMsg.textContent = data.message || 'Configuración guardada.';
-      loadStatus();
-    });
-
-    document.getElementById('sync-btn').addEventListener('click', async () => {
-      statusMsg.textContent = 'Sincronizando inventario de todas las instancias...';
-      const res = await fetch('/api/integracion/sync', { method: 'POST' });
-      const data = await res.json();
-      statusMsg.textContent = data.message || 'Sincronización completada.';
-      loadStatus();
-    });
-
-    document.getElementById('disconnect-btn').addEventListener('click', async () => {
-      const res = await fetch('/api/integracion/disconnect', { method: 'POST' });
-      const data = await res.json();
-      statusMsg.textContent = data.message || 'Canal desconectado.';
-      loadStatus();
-    });
-
-    loadStatus();
-
-    const srvList = document.getElementById('srv-list');
-    const srvStatus = document.getElementById('srv-status');
-    let servicios = [];
-
-    function renderServicios() {
-      srvList.innerHTML = servicios.map((s, idx) => `
-        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;background:#f8fafc">
-          <div class="row">
-            <div><label>Título</label><input data-idx="${idx}" data-key="titulo" value="${s.titulo || ''}" placeholder="Ej. Comercialización"></div>
-            <div><label>Costo</label><input data-idx="${idx}" data-key="costo" value="${s.costo || ''}" placeholder="Ej. Desde $4,500 MXN"></div>
-          </div>
-          <label>Descripción</label>
-          <textarea data-idx="${idx}" data-key="descripcion" rows="2" placeholder="Describe el servicio...">${s.descripcion || ''}</textarea>
-          <div class="row">
-            <div><label>Fotografía (URL o ruta)</label><input data-idx="${idx}" data-key="foto" value="${s.foto || ''}" placeholder="assets/preventa.png"></div>
-            <div><label>Texto del CTA</label><input data-idx="${idx}" data-key="cta" value="${s.cta || ''}" placeholder="Cotizar servicio ↗"></div>
-          </div>
-          <div class="row" style="align-items:end">
-            <div><label>Vínculo de WhatsApp</label><input data-idx="${idx}" data-key="whatsapp" value="${s.whatsapp || ''}" placeholder="https://wa.link/3eb1xh"></div>
-            <div style="margin-bottom:16px"><button type="button" class="btn-danger" onclick="removeSrv(${idx})">Eliminar</button></div>
-          </div>
-        </div>
-      `).join('');
-
-      srvList.querySelectorAll('input, textarea').forEach(el => {
-        el.addEventListener('input', () => {
-          servicios[Number(el.dataset.idx)][el.dataset.key] = el.value;
-        });
-      });
-    }
-
-    window.removeSrv = (idx) => {
-      servicios.splice(idx, 1);
-      renderServicios();
-    };
-
-    document.getElementById('add-srv-btn').addEventListener('click', () => {
-      servicios.push({ id: `srv-${Date.now()}`, foto: 'assets/preventa.png', titulo: '', descripcion: '', costo: '', cta: 'Solicitar información ↗', whatsapp: 'https://wa.link/3eb1xh' });
-      renderServicios();
-    });
-
-    document.getElementById('save-srv-btn').addEventListener('click', async () => {
-      srvStatus.textContent = 'Guardando catálogo...';
-      const res = await fetch('/api/servicios', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ servicios })
-      });
-      const data = await res.json();
-      srvStatus.textContent = data.message || 'Catálogo guardado.';
-    });
-
-    fetch('/api/servicios').then(r => r.json()).then(d => { servicios = d.data || []; renderServicios(); }).catch(() => {});
-
-    // Redes Sociales
-    const redesList = document.getElementById('redes-list');
-    const redesStatus = document.getElementById('redes-status');
-    const defaultRedes = [
-      { id: 'red-1', nombre: 'Instagram', url: 'https://www.instagram.com/grupoeleva.mx/' },
-      { id: 'red-2', nombre: 'Facebook', url: 'https://www.facebook.com/gpoeleva' },
-      { id: 'red-3', nombre: 'YouTube', url: '' },
-      { id: 'red-4', nombre: 'Podcast', url: '' },
-      { id: 'red-5', nombre: 'Google Business', url: '' }
-    ];
-    let redes = [];
-
-    function renderRedes() {
-      redesList.innerHTML = redes.map((r, idx) => `
-        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#f8fafc;display:grid;grid-template-columns:1fr 1.6fr auto;gap:12px;align-items:end">
-          <div>
-            <label>Nombre de la red</label>
-            <input style="margin-bottom:0" data-ridx="${idx}" data-rkey="nombre" value="${r.nombre || ''}" placeholder="Ej. Podcast, Instagram, YouTube...">
-          </div>
-          <div>
-            <label>URL (si está vacía se oculta)</label>
-            <input style="margin-bottom:0" data-ridx="${idx}" data-rkey="url" type="url" value="${r.url || ''}" placeholder="https://...">
-          </div>
-          <button type="button" class="btn-danger" onclick="removeRed(${idx})">Eliminar</button>
-        </div>
-      `).join('');
-
-      redesList.querySelectorAll('input').forEach(el => {
-        el.addEventListener('input', () => {
-          redes[Number(el.dataset.ridx)][el.dataset.rkey] = el.value;
-        });
-      });
-    }
-
-    window.removeRed = (idx) => {
-      redes.splice(idx, 1);
-      renderRedes();
-    };
-
-    document.getElementById('add-red-btn').addEventListener('click', () => {
-      redes.push({ id: `red-${Date.now()}`, nombre: '', url: '' });
-      renderRedes();
-    });
-
-    document.getElementById('save-redes-btn').addEventListener('click', async () => {
-      redesStatus.textContent = 'Guardando redes sociales...';
-      localStorage.setItem('arveo_redes', JSON.stringify(redes));
-      try {
-        const res = await fetch('/api/redes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ redes })
-        });
-        const data = await res.json();
-        redesStatus.textContent = data.message || 'Redes guardadas.';
-      } catch {
-        redesStatus.textContent = 'Redes guardadas localmente (servidor no disponible).';
-      }
-    });
-
-    (async () => {
-      try {
-        const res = await fetch('/api/redes');
-        if (res.ok) {
-          const d = await res.json();
-          redes = Array.isArray(d.data) ? d.data : defaultRedes;
-        } else {
-          throw new Error();
-        }
-      } catch {
-        const saved = localStorage.getItem('arveo_redes');
-        redes = saved ? JSON.parse(saved) : defaultRedes;
-      }
-      renderRedes();
-    })();
-  </script>
+  <script src="crm.js?v=1"></script>
+  <script src="integracion.js?v=1"></script>
 </body>
 </html>

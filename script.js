@@ -1,3 +1,4 @@
+const sitePromise = loadSite();
 const slides = [...document.querySelectorAll('.hero-slide')];
 window.addEventListener('load', () => window.scrollTo(0, 0));
 const dots = document.querySelector('.hero-dots');
@@ -95,23 +96,51 @@ if (watsiTabs.length) {
 
 const arrowIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>';
 const invGrid = document.getElementById('watsi-inventory-grid');
+sitePromise.then(({ contacto }) => {
+  const { telefono, correo, whatsapp, privacidad } = contacto;
+  const href = { telefono: `tel:${telefono.replace(/[^\d+]/g, '')}`, correo: `mailto:${correo}`, whatsapp: safeUrl(whatsapp), privacidad: safeUrl(privacidad) };
+  document.querySelectorAll('[data-contact]').forEach(link => {
+    const field = link.dataset.contact;
+    link.href = href[field];
+    // Los otros dos enlaces llevan un ícono o su propio texto.
+    if (field === 'telefono' || field === 'correo') link.textContent = contacto[field];
+  });
+});
+
+const INVENTORY_PAGE = 9;
 if (invGrid) {
-  fetch('/api/inventario')
-    .then(r => r.ok ? r.json() : null)
-    .then(res => {
-      if (!res || !Array.isArray(res.data) || !res.data.length) return;
-      invGrid.innerHTML = res.data.map(item => `
-        <article class="watsi-dev-card">
-          <a href="${item.url || 'propiedades.html'}">
-            <div class="watsi-dev-media"><img src="${item.imagen || 'assets/romano.jpg'}" alt="${item.titulo || 'Desarrollo'}" loading="lazy"></div>
-            <h3>${item.titulo || 'Desarrollo'}</h3>
-            <p>${item.subtitulo || ''}</p>
-            <span class="watsi-dev-link">Ver detalle ${arrowIcon}</span>
-          </a>
-        </article>
-      `).join('');
-    })
-    .catch(() => {});
+  countClicks(invGrid);
+  sitePromise.then(({ estado, items, contacto }) => {
+    if (!items.length) {
+      invGrid.innerHTML = estado === 'sin-conexion'
+        ? `<p>No pudimos cargar las propiedades. <a href="${esc(safeUrl(contacto.whatsapp))}" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a> y te las compartimos.</p>`
+        : '<p>Pronto publicaremos nuevos desarrollos.</p>';
+      return;
+    }
+    const card = item => `
+      <article class="watsi-dev-card">
+        <a href="${esc(item.whatsapp)}" target="_blank" rel="noopener noreferrer" data-item="${esc(item.id)}">
+          <div class="watsi-dev-media"><img src="${esc(item.imagen)}" alt="${esc(item.titulo)}" loading="lazy"></div>
+          <h3>${esc(item.titulo)}</h3>
+          <p>${esc(item.subtitulo)}</p>
+          <span class="watsi-dev-link">Hablar por WhatsApp ${arrowIcon}</span>
+        </a>
+      </article>`;
+    invGrid.innerHTML = items.slice(0, INVENTORY_PAGE).map(card).join('');
+    let shown = INVENTORY_PAGE;
+    if (items.length > shown) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'watsi-more';
+      more.textContent = 'Ver más';
+      more.addEventListener('click', () => {
+        invGrid.insertAdjacentHTML('beforeend', items.slice(shown, shown + INVENTORY_PAGE).map(card).join(''));
+        shown += INVENTORY_PAGE;
+        if (shown >= items.length) more.remove();
+      });
+      invGrid.after(more);
+    }
+  });
 }
 
 const menu = document.querySelector('.nav');
@@ -120,29 +149,12 @@ menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.classLis
 
 const navSocialLinks = document.getElementById('nav-social-links');
 if (navSocialLinks) {
-  const renderNavRedes = (list) => {
-    const active = (Array.isArray(list) ? list : []).filter(r => r && r.nombre && r.url && r.url.trim() !== '');
-    if (!active.length) return;
-    navSocialLinks.innerHTML = active
-      .map(r => `<a href="${r.url.trim()}" target="_blank" rel="noreferrer">${r.nombre.trim()}</a>`)
+  sitePromise.then(({ redes }) => {
+    navSocialLinks.innerHTML = redes
+      .filter(red => red.nombre && safeUrl(red.url))
+      .map(red => `<a href="${esc(red.url)}" target="_blank" rel="noreferrer">${esc(red.nombre)}</a>`)
       .join('');
-  };
-
-  fetch('/api/redes')
-    .then(r => r.ok ? r.json() : null)
-    .then(res => {
-      if (res && Array.isArray(res.data)) {
-        renderNavRedes(res.data);
-        return;
-      }
-      throw new Error();
-    })
-    .catch(() => {
-      try {
-        const saved = localStorage.getItem('arveo_redes');
-        if (saved) renderNavRedes(JSON.parse(saved));
-      } catch {}
-    });
+  });
 }
 
 const galleryImages = [...document.querySelectorAll('.gallery-item img')].map(image => image.src);
@@ -159,28 +171,6 @@ const moveGallery = direction => galleryTrack.scrollBy({ left: direction * (gall
 document.querySelector('#gallery-prev').addEventListener('click', () => moveGallery(-1));
 document.querySelector('#gallery-next').addEventListener('click', () => moveGallery(1));
 document.addEventListener('keydown', event => { if (event.key === 'Escape') lightbox.querySelector('.lightbox-close').click(); if (lightbox.classList.contains('open') && event.key === 'ArrowRight') showLightbox(galleryIndex + 1); if (lightbox.classList.contains('open') && event.key === 'ArrowLeft') showLightbox(galleryIndex - 1); });
-
-const teamGrid = document.getElementById('team-grid');
-if (teamGrid) {
-  fetch('/api/equipo')
-    .then(r => r.ok ? r.json() : null)
-    .then(res => {
-      if (!res || !Array.isArray(res.data) || !res.data.length) return;
-      teamGrid.innerHTML = res.data.map(m => {
-        const initials = (m.nombre || 'GE').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
-        const avatar = m.foto ? `<img src="${m.foto}" alt="${m.nombre}">` : initials;
-        return `
-          <article class="team-card">
-            <div class="team-avatar">${avatar}</div>
-            <h3>${m.nombre}</h3>
-            <p class="team-role">${m.rol}</p>
-            <a class="team-contact" href="mailto:${m.correo}">${m.correo}</a>
-          </article>
-        `;
-      }).join('');
-    })
-    .catch(() => {});
-}
 
 const mapToggleBtn = document.getElementById('map-toggle-btn');
 const zoneDrawer = document.getElementById('zone-map-drawer');
@@ -209,77 +199,70 @@ if (mapToggleBtn && zoneDrawer) {
   });
 }
 
-document.querySelector('#contact-form').addEventListener('submit', async event => {
+const contactForm = document.querySelector('#contact-form');
+let requestId = null;
+// Reintentar el mismo envío no duplica al cliente; corregir un dato es otro envío.
+contactForm.addEventListener('input', () => { requestId = null; });
+contactForm.addEventListener('submit', async event => {
   event.preventDefault();
-  const form = event.currentTarget;
-  const status = form.querySelector('.form-status');
+  const status = contactForm.querySelector('.form-status');
+  const button = contactForm.querySelector('[type=submit]');
+  const form = Object.fromEntries(new FormData(contactForm).entries());
+  const isServicios = form.tipoFormulario === 'servicios';
+  requestId ??= crypto.randomUUID();
+  const lead = {
+    name: form.nombre,
+    phone: form.telefono,
+    email: form.correo || '',
+    sitio_web: form.sitio_web,
+    requestId,
+    ...(isServicios
+      ? { leadType: 'asesoria_gratuita', notes: form.detalleAsesoria, source: 'landing-asesoria-gratuita' }
+      : { leadType: 'propiedad', creditType: form.tipoCredito, budget: form.presupuesto, zoneOfInterest: form.zonaInteres, source: 'landing-grupo-eleva' })
+  };
   status.textContent = 'Enviando solicitud...';
-  const payload = Object.fromEntries(new FormData(form).entries());
+  button.disabled = true;
+  let message = '';
   try {
-    const res = await fetch('/api/contacto', {
+    const response = await fetch(`${SITE_API}/leads`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(lead),
+      signal: AbortSignal.timeout(20000)
     });
-    const data = await res.json();
-    status.textContent = data.message || 'Gracias. Tu solicitud ha sido enviada.';
-    if (res.ok) form.reset();
-  } catch {
-    status.textContent = 'Gracias. Tu mensaje ha sido enviado.';
-    form.reset();
+    if (response.ok) {
+      contactForm.reset();
+      requestId = null;
+      message = 'Gracias. Recibimos tu solicitud y un asesor te contactará.';
+    } else if (response.status === 422) {
+      message = (await response.json()).error?.message;
+    }
+  } catch { /* Sin respuesta del CRM: se ofrece WhatsApp. */ }
+  button.disabled = false;
+  if (message) {
+    status.textContent = message;
+    return;
   }
+  const { contacto } = await sitePromise;
+  status.innerHTML = `No pudimos enviar tu solicitud. Inténtalo de nuevo o <a href="${esc(safeUrl(contacto.whatsapp))}" target="_blank" rel="noopener noreferrer">escríbenos por WhatsApp</a>.`;
 });
 
 const servicesGrid = document.getElementById('services-grid');
 if (servicesGrid) {
-  const defaultServices = [
-    {
-      foto: 'assets/srv-meta.png',
-      titulo: 'Campañas de Meta Business',
-      descripcion: 'Segmentación estratégica y anuncios en Facebook e Instagram para generar prospectos calificados.',
-      costo: 'Desde $4,500 MXN / mes',
-      cta: 'Cotizar campaña ↗',
-      whatsapp: 'https://wa.link/3eb1xh'
-    },
-    {
-      foto: 'assets/srv-web.png',
-      titulo: 'Desarrollo Web',
-      descripcion: 'Sitios web, landing pages y portafolios inmobiliarios de alto impacto conectados a tu CRM.',
-      costo: 'Desde $8,500 MXN',
-      cta: 'Cotizar sitio web ↗',
-      whatsapp: 'https://wa.link/3eb1xh'
-    },
-    {
-      foto: 'assets/srv-content.png',
-      titulo: 'Producción de Contenidos',
-      descripcion: 'Fotografía, video vertical, recorridos y piezas creativas diseñadas para convertir.',
-      costo: 'A medida',
-      cta: 'Agendar producción ↗',
-      whatsapp: 'https://wa.link/3eb1xh'
-    }
-  ];
-  const renderServices = (items) => {
-    servicesGrid.innerHTML = items.map(s => `
+  sitePromise.then(({ servicios, contacto }) => {
+    servicesGrid.innerHTML = servicios.map(s => `
       <article class="service-card">
-        <div class="service-media"><img src="${s.foto || 'assets/preventa.png'}" alt="${s.titulo || 'Servicio'}" loading="lazy"></div>
+        <div class="service-media"><img src="${esc(safeUrl(s.foto, 'assets/preventa.png'))}" alt="${esc(s.titulo)}" loading="lazy"></div>
         <div class="service-body">
-          <h3>${s.titulo || 'Servicio'}</h3>
-          <p class="service-desc">${s.descripcion || ''}</p>
+          <h3>${esc(s.titulo)}</h3>
+          <p class="service-desc">${esc(s.descripcion)}</p>
           <div class="service-footer">
-            <span class="service-cost">${s.costo || ''}</span>
-            <a class="service-cta" href="${s.whatsapp || 'https://wa.link/3eb1xh'}" target="_blank" rel="noreferrer">${(s.cta || 'Solicitar información').replace('↗', '').trim()} ${arrowIcon}</a>
+            <span class="service-cost">${esc(s.costo)}</span>
+            <a class="service-cta" href="${esc(safeUrl(s.whatsapp, safeUrl(contacto.whatsapp)))}" target="_blank" rel="noreferrer">${esc((s.cta || 'Solicitar información').replace('↗', '').trim())} ${arrowIcon}</a>
           </div>
         </div>
-      </article>
-    `).join('');
-  };
-  renderServices(defaultServices);
-  fetch('/api/servicios')
-    .then(r => r.ok ? r.json() : null)
-    .then(res => {
-      if (res && Array.isArray(res.data) && res.data.length) renderServices(res.data);
-    })
-    .catch(() => {});
+      </article>`).join('');
+  });
 }
 
 const setupScrollReveal = () => {

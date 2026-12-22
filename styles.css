@@ -1777,3 +1777,5 @@ body.theme-dark .contact-details a {
     animation: none;
   }
 }
+
+.watsi-more{display:block;margin:40px auto 0;padding:12px 26px;border:1px solid currentColor;border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}

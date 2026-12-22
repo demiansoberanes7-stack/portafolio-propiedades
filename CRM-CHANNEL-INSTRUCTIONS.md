@@ -1,6 +1,6 @@
 # Instrucciones para crear el Apartado de Monitoreo y Conexión Multi-Instancia en el CRM
 
-Esta función permite que **todas las instancias cargadas en el CRM** sincronicen su inventario con sitios web externos como este (`integracion.html` + `server/server.js`).
+Esta función permite que **todas las instancias cargadas en el CRM** sincronicen su inventario con sitios web externos como este (`crm.js` + `integracion.html`).
 
 Dado que expone el inventario global de múltiples instancias, **solo el Administrador de la Instancia Principal** debe poder ver, activar, monitorear y generar las credenciales de acceso.
 
@@ -47,9 +47,14 @@ Muestra una tabla con el estado de cada sitio conectado:
 
 ## 3. Endpoints requeridos en el CRM
 
-Esta web enviará en cada petición los siguientes headers:
-- `x-channel-key: <CLAVE_GENERADA>`
-- `Authorization: Bearer <CLAVE_GENERADA>`
+La página es estática (GitHub Pages) y habla directo con el CRM. Usa `/api/lumark-connect/v1/site`, que reconoce al sitio por el `Origin` del navegador y no lleva credenciales:
+- `GET /site`: propiedades de todas las instancias, WhatsApp de la principal, contacto, redes y servicios.
+- `POST /site/leads`: solicitudes de los dos formularios.
+- `POST /site/clicks`: un toque en una tarjeta.
+- `GET` y `PUT /site/admin`: el panel de integración, con `x-channel-key` y `x-channel-password`.
+
+Los endpoints que siguen son para sitios con servidor propio, que envían:
+- `x-channel-key: <CLAVE_GENERADA>` (o `Authorization: Bearer <CLAVE_GENERADA>`)
 - `x-channel-password: <CONTRASEÑA>`
 - `x-site-origin: <URL_DEL_SITIO>`
 
@@ -121,9 +126,24 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
     "creditType": "Bancario / Hipotecario",
     "budget": "$2.5M - $4.0M MXN",
     "zoneOfInterest": "Morelia",
-    "source": "landing-grupo-eleva | landing-asesoria-gratuita"
+    "source": "landing-grupo-eleva | landing-asesoria-gratuita",
+    "propertyId": "id de la propiedad de interés (opcional)",
+    "requestId": "identificador del envío: repetirlo no duplica al cliente"
   }
   ```
+
+---
+
+## Poner en marcha el sitio
+
+1. `crm.js` tiene la dirección del CRM (`CRM_URL`). Es lo único que se configura en el código.
+2. En el CRM, crea la conexión con la dirección completa del sitio, por ejemplo `https://usuario.github.io/portafolio-propiedades/`. Si el sitio cambia de dominio, crea otra conexión con la nueva dirección.
+3. Abre `integracion.html` y entra con la clave y la contraseña. Quedan solo en esa pestaña y nunca se publican.
+4. En «Qué se muestra en la web» se enciende o apaga cada instancia, propiedad o producto. Teléfono, correo, WhatsApp general, aviso de privacidad, redes y servicios se editan ahí mismo. Todo se guarda en el CRM.
+5. Cada propiedad abre el WhatsApp de la instancia principal. Si el CRM no tiene uno conectado, se usa el WhatsApp general.
+6. Si la conexión está pausada, la web no muestra propiedades. Si el CRM no responde, la portada y el formulario ofrecen WhatsApp, y el catálogo muestra el de Door.
+
+Pruebas: `npm test`.
 
 ---
 
