@@ -1,8 +1,4 @@
 import 'dotenv/config';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const serverDir = path.dirname(fileURLToPath(import.meta.url));
 
 const number = (name, fallback) => {
   const value = Number(process.env[name]);
@@ -13,12 +9,6 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: number('PORT', 3000),
   publicOrigin: process.env.PUBLIC_ORIGIN || 'http://localhost:3000',
-  // Contraseña del panel /integracion.html. Vacía = panel cerrado.
-  adminPassword: process.env.ADMIN_PASSWORD || '',
-  // Credenciales del canal y solicitudes pendientes. En hosting, usa un volumen persistente.
-  dataDir: path.resolve(process.env.DATA_DIR || serverDir),
-  lumarkCrmUrl: (process.env.LUMARK_CRM_URL || '').trim().replace(/\/+$/, ''),
-  syncIntervalSeconds: Math.max(5, number('LUMARK_SYNC_SECONDS', 300)),
   trustProxy: number('TRUST_PROXY', 0),
   door: {
     baseUrl: (process.env.DOOR_API_BASE_URL || '').replace(/\/$/, ''),
