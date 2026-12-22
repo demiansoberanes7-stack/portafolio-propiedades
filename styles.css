@@ -1725,3 +1725,55 @@ body.theme-dark .contact-details a {
 .service-only-fields.is-hidden {
   display: none !important;
 }
+
+/* ==========================================================================
+   Metallic Gold Typography Effect (All gold text across the site)
+   ========================================================================== */
+.eyebrow.dark,
+.step-num,
+.step-link,
+.step-float-eyebrow,
+.form-status,
+.contact-details a:hover {
+  background: linear-gradient(
+    135deg,
+    #8a6620 0%,
+    #d4af37 22%,
+    #fff3c4 45%,
+    #f0c75e 65%,
+    #b6892d 82%,
+    #f9e29c 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  animation: goldShimmer 6s ease-in-out infinite;
+}
+
+.step-float-eyebrow i {
+  background: linear-gradient(135deg, #8a6620 0%, #fff3c4 50%, #d4af37 100%);
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.55);
+}
+
+@keyframes goldShimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyebrow.dark,
+  .step-num,
+  .step-link,
+  .step-float-eyebrow,
+  .form-status,
+  .contact-details a:hover {
+    animation: none;
+  }
+}
