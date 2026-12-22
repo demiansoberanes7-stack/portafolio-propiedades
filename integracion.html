@@ -11,13 +11,13 @@
     .topbar{background:#0a52cc;color:#fff;padding:18px 5vw;display:flex;align-items:center;justify-content:space-between}
     .topbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;opacity:.9}
     .topbar a:hover{opacity:1}
-    .wrap{width:min(760px,calc(100% - 32px));margin:48px auto;display:grid;gap:20px}
+    .wrap{width:min(780px,calc(100% - 32px));margin:48px auto;display:grid;gap:20px}
     .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(15,23,42,.05)}
     .head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-    h1{margin:0;font-size:22px;letter-spacing:-.02em}
+    h1{margin:0;font-size:20px;letter-spacing:-.02em}
     .badge{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:#fef2f2;color:#b91c1c}
     .badge.ok{background:#ecfdf5;color:#047857}
-    p.sub{margin:0 0 22px;color:#475569;font-size:14px;line-height:1.55}
+    p.sub{margin:0 0 20px;color:#475569;font-size:14px;line-height:1.55}
     label{display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
     input,textarea{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14px;margin-bottom:16px;background:#f8fafc}
     input:focus,textarea:focus{outline:none;border-color:#0a52cc;background:#fff}
@@ -30,10 +30,14 @@
     .btn-secondary:hover{background:#cbd5e1}
     .btn-danger{background:#fee2e2;color:#b91c1c}
     .status{margin-top:14px;font-size:13px;font-weight:500;color:#0a52cc;min-height:20px}
-    .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0}
+    .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0}
     .meta div span{display:block;font-size:11px;color:#64748b;text-transform:uppercase}
-    .meta div strong{font-size:16px;color:#0f172a}
-    @media(max-width:640px){.row,.meta{grid-template-columns:1fr}}
+    .meta div strong{font-size:15px;color:#0f172a;word-break:break-word}
+    .instances-wrap{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+    .instance-chip{font-size:12px;font-weight:600;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 12px;border-radius:999px}
+    .config-inline{display:flex;gap:10px;align-items:start}
+    .config-inline input{margin-bottom:0;flex:1}
+    @media(max-width:640px){.row,.meta{grid-template-columns:1fr}.config-inline{flex-direction:column}}
   </style>
 </head>
 <body>
@@ -45,28 +49,17 @@
   <main class="wrap">
     <section class="card">
       <div class="head">
-        <h1>Vincular inventario con Lumark Connect</h1>
+        <h1>Conectar canal por Hash (CRM Multi-Instancia)</h1>
         <span id="conn-badge" class="badge">Desconectado</span>
       </div>
-      <p class="sub">Pega tu clave de conexión (token) generada en Lumark CRM o ingresa la URL y API Key manualmente para sincronizar el inventario en la sección <strong>Comprar</strong>.</p>
+      <p class="sub">Pega únicamente el <strong>Hash de conexión</strong> generado en el apartado de Canales de tu CRM. Al conectar, se sincronizará automáticamente el inventario de <strong>todas las instancias cargadas</strong> en el sistema.</p>
 
       <form id="integracion-form">
-        <label for="token">Clave de conexión (Token Lumark)</label>
-        <textarea id="token" rows="3" placeholder="Pega aquí el token de conexión de Lumark Connect..."></textarea>
-
-        <div class="row">
-          <div>
-            <label for="crmUrl">URL del CRM (opcional si usas token)</label>
-            <input id="crmUrl" type="url" placeholder="https://crm.tudominio.com">
-          </div>
-          <div>
-            <label for="apiKey">API Key (opcional si usas token)</label>
-            <input id="apiKey" type="password" placeholder="lmk_live_...">
-          </div>
-        </div>
+        <label for="channelHash">Hash de conexión del canal</label>
+        <input id="channelHash" type="text" placeholder="Ej. lmk_ch_9f8a7b... o hash Base64 del CRM" required>
 
         <div class="actions">
-          <button type="submit" class="btn-primary">Conectar y vincular inventario</button>
+          <button type="submit" class="btn-primary">Conectar y sincronizar instancias</button>
           <button type="button" id="sync-btn" class="btn-secondary">Sincronizar ahora</button>
           <button type="button" id="disconnect-btn" class="btn-danger">Desconectar</button>
         </div>
@@ -75,9 +68,24 @@
 
       <div class="meta">
         <div><span>CRM conectado</span><strong id="meta-crm">—</strong></div>
-        <div><span>Propiedades vinculadas</span><strong id="meta-total">0</strong></div>
-        <div><span>Última sincronización</span><strong id="meta-sync">—</strong></div>
+        <div><span>Hash activo</span><strong id="meta-hash">—</strong></div>
+        <div><span>Instancias CRM</span><strong id="meta-instances">0</strong></div>
+        <div><span>Propiedades totales</span><strong id="meta-total">0</strong></div>
       </div>
+      <div id="instances-list" class="instances-wrap"></div>
+      <p style="margin:12px 0 0;font-size:12px;color:#64748b">Última sincronización: <strong id="meta-sync">—</strong></p>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <h1>Configuración del servidor CRM</h1>
+      </div>
+      <p class="sub">Define la URL base de tu CRM si tu Hash es corto (no incluye el dominio). Si usas un Hash completo (Base64 o <code>url|hash</code>), este campo se completa automáticamente.</p>
+      <form id="config-form" class="config-inline">
+        <input id="crmUrlConfig" type="url" placeholder="https://crm.tudominio.com" required>
+        <button type="submit" class="btn-secondary">Guardar URL</button>
+      </form>
+      <p id="config-msg" class="status" aria-live="polite"></p>
     </section>
 
     <section class="card">
@@ -97,9 +105,14 @@
   <script>
     const badge = document.getElementById('conn-badge');
     const statusMsg = document.getElementById('status-msg');
+    const configMsg = document.getElementById('config-msg');
     const metaCrm = document.getElementById('meta-crm');
+    const metaHash = document.getElementById('meta-hash');
+    const metaInstances = document.getElementById('meta-instances');
     const metaTotal = document.getElementById('meta-total');
     const metaSync = document.getElementById('meta-sync');
+    const instancesList = document.getElementById('instances-list');
+    const crmUrlConfig = document.getElementById('crmUrlConfig');
 
     async function loadStatus() {
       try {
@@ -108,8 +121,16 @@
         badge.textContent = data.connected ? 'Conectado' : 'Desconectado';
         badge.classList.toggle('ok', Boolean(data.connected));
         metaCrm.textContent = data.crmUrl || '—';
+        metaHash.textContent = data.maskedHash || '—';
+        metaInstances.textContent = data.totalInstances ?? 0;
         metaTotal.textContent = data.totalItems ?? 0;
         metaSync.textContent = data.lastSync ? new Date(data.lastSync).toLocaleString('es-MX') : '—';
+        if (data.crmUrl && !crmUrlConfig.value) crmUrlConfig.value = data.crmUrl;
+
+        const insts = Array.isArray(data.instances) ? data.instances : [];
+        instancesList.innerHTML = insts.map(i =>
+          `<span class="instance-chip">${i.name || i.id}: ${i.total ?? 0} prop.</span>`
+        ).join('');
       } catch {
         statusMsg.textContent = 'No se pudo consultar el estado de la integración.';
       }
@@ -117,11 +138,10 @@
 
     document.getElementById('integracion-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      statusMsg.textContent = 'Conectando y vinculando inventario...';
+      statusMsg.textContent = 'Validando Hash y sincronizando instancias del CRM...';
       const payload = {
-        connectionToken: document.getElementById('token').value.trim(),
-        crmUrl: document.getElementById('crmUrl').value.trim(),
-        apiKey: document.getElementById('apiKey').value.trim()
+        channelHash: document.getElementById('channelHash').value.trim(),
+        crmUrl: crmUrlConfig.value.trim()
       };
       const res = await fetch('/api/integracion/connect', {
         method: 'POST',
@@ -129,12 +149,25 @@
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      statusMsg.textContent = data.message || (res.ok ? 'Integración vinculada.' : 'Error al conectar.');
+      statusMsg.textContent = data.message || (res.ok ? 'Canal vinculado.' : 'Error al conectar.');
+      loadStatus();
+    });
+
+    document.getElementById('config-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      configMsg.textContent = 'Guardando URL del CRM...';
+      const res = await fetch('/api/integracion/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ crmUrl: crmUrlConfig.value.trim() })
+      });
+      const data = await res.json();
+      configMsg.textContent = data.message || 'Configuración guardada.';
       loadStatus();
     });
 
     document.getElementById('sync-btn').addEventListener('click', async () => {
-      statusMsg.textContent = 'Sincronizando inventario...';
+      statusMsg.textContent = 'Sincronizando inventario de todas las instancias...';
       const res = await fetch('/api/integracion/sync', { method: 'POST' });
       const data = await res.json();
       statusMsg.textContent = data.message || 'Sincronización completada.';
@@ -142,8 +175,9 @@
     });
 
     document.getElementById('disconnect-btn').addEventListener('click', async () => {
-      await fetch('/api/integracion/disconnect', { method: 'POST' });
-      statusMsg.textContent = 'Integración desconectada.';
+      const res = await fetch('/api/integracion/disconnect', { method: 'POST' });
+      const data = await res.json();
+      statusMsg.textContent = data.message || 'Canal desconectado.';
       loadStatus();
     });
 

@@ -120,28 +120,51 @@ async function readServicios() {
   }
 }
 
-function parseLumarkToken(connectionToken, crmUrl, apiKey) {
-  if (connectionToken) {
-    try {
-      const decoded = JSON.parse(Buffer.from(connectionToken, 'base64').toString('utf8'));
-      if (decoded.url && decoded.key) return { crmUrl: decoded.url.replace(/\/$/, ''), apiKey: decoded.key };
-      if (decoded.crmUrl && decoded.apiKey) return { crmUrl: decoded.crmUrl.replace(/\/$/, ''), apiKey: decoded.apiKey };
-    } catch {
-      if (connectionToken.includes('|')) {
-        const [u, k] = connectionToken.split('|');
-        if (u && k) return { crmUrl: u.trim().replace(/\/$/, ''), apiKey: k.trim() };
-      }
-    }
+function parseChannelHash(rawHash, fallbackCrmUrl) {
+  const trimmed = String(rawHash || '').trim();
+  const defaultUrl = (fallbackCrmUrl || process.env.LUMARK_CRM_URL || '').trim().replace(/\/$/, '');
+  if (!trimmed) return null;
+
+  // 1. Support "url|hash" format
+  if (trimmed.includes('|')) {
+    const [u, h] = trimmed.split('|');
+    if (u && h) return { crmUrl: u.trim().replace(/\/$/, ''), channelHash: h.trim() };
   }
-  if (crmUrl && apiKey) return { crmUrl: crmUrl.replace(/\/$/, ''), apiKey };
-  return null;
+
+  // 2. Support Base64 / Base64URL JSON hash: { url/crmUrl, hash/token/key }
+  try {
+    const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = JSON.parse(Buffer.from(normalized, 'base64').toString('utf8'));
+    const u = (decoded.url || decoded.crmUrl || defaultUrl).replace(/\/$/, '');
+    const h = decoded.hash || decoded.token || decoded.key || decoded.apiKey;
+    if (u && h) return { crmUrl: u, channelHash: String(h).trim() };
+  } catch {
+    // Plain hash string
+  }
+
+  if (defaultUrl) {
+    return { crmUrl: defaultUrl, channelHash: trimmed };
+  }
+  return { crmUrl: '', channelHash: trimmed };
+}
+
+function maskHash(hash) {
+  if (!hash || hash.length < 10) return hash ? '••••' : '';
+  return `${hash.slice(0, 6)}••••••${hash.slice(-4)}`;
 }
 
 async function readLumarkConfig() {
   try {
     return JSON.parse(await fs.readFile(lumarkConfigPath, 'utf8'));
   } catch {
-    return { connected: false, crmUrl: '', apiKey: '', lastSync: null, items: [] };
+    return {
+      connected: false,
+      crmUrl: (process.env.LUMARK_CRM_URL || '').replace(/\/$/, ''),
+      channelHash: '',
+      lastSync: null,
+      instances: [],
+      items: []
+    };
   }
 }
 
@@ -149,63 +172,176 @@ async function writeLumarkConfig(data) {
   await fs.writeFile(lumarkConfigPath, JSON.stringify(data, null, 2));
 }
 
-async function fetchLumarkInventory(crmUrl, apiKey) {
-  const res = await fetch(`${crmUrl}/api/lumark-connect/v1/properties`, {
-    headers: { Authorization: `Bearer ${apiKey}`, 'x-api-key': apiKey, Accept: 'application/json' },
-    signal: AbortSignal.timeout(10000)
+function normalizePropertyItem(item, idx, fallbackInstance = {}) {
+  const instanceId = item.instanceId || item.instanciaId || fallbackInstance.id || 'default';
+  const instanceName = item.instanceName || item.instanciaNombre || fallbackInstance.name || fallbackInstance.nombre || 'Instancia principal';
+  return {
+    id: item.id || item.slug || `lumark-${instanceId}-${idx}`,
+    instanceId,
+    instanceName,
+    titulo: item.title || item.titulo || item.name || 'Desarrollo',
+    subtitulo: item.subtitle || item.ubicacion || item.location || instanceName,
+    ubicacion: item.ubicacion || item.location || item.subtitle || '',
+    precio: item.precio || item.price || 0,
+    operacion: item.operacion || item.operation || '',
+    tipo: item.tipo || item.type || '',
+    imagen: item.image || item.imagen || item.cover || 'assets/romano.jpg',
+    url: item.url || item.permalink || 'propiedades.html'
+  };
+}
+
+async function fetchLumarkInventory(crmUrl, channelHash) {
+  const headers = {
+    Authorization: `Bearer ${channelHash}`,
+    'x-channel-hash': channelHash,
+    'x-api-key': channelHash,
+    Accept: 'application/json'
+  };
+
+  let res = await fetch(`${crmUrl}/api/lumark-connect/v1/channel/inventory`, {
+    headers,
+    signal: AbortSignal.timeout(12000)
   });
+
+  // Backward-compatible fallback if CRM still exposes /properties
+  if (res.status === 404) {
+    res = await fetch(`${crmUrl}/api/lumark-connect/v1/properties?allInstances=true`, {
+      headers,
+      signal: AbortSignal.timeout(12000)
+    });
+  }
+
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = await res.json();
-  const list = Array.isArray(body) ? body : (body.data || body.items || body.properties || []);
-  return list.map((item, idx) => ({
-    id: item.id || item.slug || `lumark-${idx}`,
-    titulo: item.title || item.titulo || item.name || 'Desarrollo',
-    subtitulo: item.subtitle || item.ubicacion || item.location || 'Morelia, Michoacán',
-    imagen: item.image || item.imagen || item.cover || 'assets/romano.jpg',
-    url: item.url || item.permalink || `propiedades.html`
-  }));
+
+  const instancesMap = new Map();
+  const items = [];
+
+  if (Array.isArray(body?.instances) && body.instances.some(inst => Array.isArray(inst.properties || inst.items))) {
+    // Format A: { instances: [{ id, name, properties: [...] }] }
+    for (const inst of body.instances) {
+      const instId = inst.id || inst.instanceId || inst.name || 'default';
+      const instName = inst.name || inst.nombre || instId;
+      const list = inst.properties || inst.items || [];
+      instancesMap.set(instId, { id: instId, name: instName, total: list.length });
+      list.forEach((item, idx) => items.push(normalizePropertyItem(item, idx, { id: instId, name: instName })));
+    }
+  } else {
+    // Format B/C: { data/items/properties: [...], instances?: [...] }
+    const list = Array.isArray(body) ? body : (body.data || body.items || body.properties || []);
+    list.forEach((item, idx) => {
+      const normalized = normalizePropertyItem(item, idx);
+      items.push(normalized);
+      const prev = instancesMap.get(normalized.instanceId) || { id: normalized.instanceId, name: normalized.instanceName, total: 0 };
+      prev.total += 1;
+      instancesMap.set(normalized.instanceId, prev);
+    });
+    if (Array.isArray(body?.instances)) {
+      body.instances.forEach(inst => {
+        const instId = inst.id || inst.instanceId;
+        if (instId && !instancesMap.has(instId)) {
+          instancesMap.set(instId, { id: instId, name: inst.name || inst.nombre || instId, total: 0 });
+        }
+      });
+    }
+  }
+
+  return {
+    instances: Array.from(instancesMap.values()),
+    items
+  };
 }
 
 app.get('/api/integracion', async (_req, res) => {
   const cfg = await readLumarkConfig();
+  const hash = cfg.channelHash || cfg.apiKey || '';
   res.json({
     connected: Boolean(cfg.connected),
     crmUrl: cfg.crmUrl || '',
+    hasHash: Boolean(hash),
+    maskedHash: maskHash(hash),
     lastSync: cfg.lastSync || null,
+    totalInstances: Array.isArray(cfg.instances) ? cfg.instances.length : 0,
+    instances: Array.isArray(cfg.instances) ? cfg.instances : [],
     totalItems: Array.isArray(cfg.items) ? cfg.items.length : 0
   });
 });
 
+app.post('/api/integracion/config', async (req, res) => {
+  const crmUrl = String(req.body?.crmUrl || '').trim().replace(/\/$/, '');
+  if (!crmUrl) return res.status(400).json({ message: 'Ingresa una URL válida del CRM.' });
+  const cfg = await readLumarkConfig();
+  await writeLumarkConfig({ ...cfg, crmUrl });
+  res.json({ ok: true, crmUrl, message: 'Configuración del servidor CRM guardada.' });
+});
+
 app.post('/api/integracion/connect', async (req, res) => {
-  const parsed = parseLumarkToken(req.body?.connectionToken, req.body?.crmUrl, req.body?.apiKey);
-  if (!parsed) return res.status(400).json({ message: 'Ingresa un token de conexión válido o URL + API Key.' });
-  let items = [];
-  let message = 'Token guardado y vinculado.';
-  try {
-    items = await fetchLumarkInventory(parsed.crmUrl, parsed.apiKey);
-    message = `Conectado con Lumark Connect (${items.length} propiedades vinculadas).`;
-  } catch (err) {
-    message = `Token guardado (${parsed.crmUrl}). Sincronización pendiente: ${err.message}`;
+  const cfg = await readLumarkConfig();
+  const rawHash = req.body?.channelHash || req.body?.connectionToken || req.body?.apiKey;
+  const parsed = parseChannelHash(rawHash, req.body?.crmUrl || cfg.crmUrl);
+
+  if (!parsed || !parsed.channelHash) {
+    return res.status(400).json({ message: 'Ingresa el Hash de conexión generado por tu CRM.' });
   }
-  await writeLumarkConfig({ connected: true, crmUrl: parsed.crmUrl, apiKey: parsed.apiKey, lastSync: new Date().toISOString(), items });
-  res.json({ ok: true, message, totalItems: items.length });
+  if (!parsed.crmUrl) {
+    return res.status(400).json({ message: 'Configura la URL del CRM en el apartado de Configuración o usa un Hash completo.' });
+  }
+
+  let items = [];
+  let instances = [];
+  let message = 'Hash vinculado correctamente.';
+  try {
+    const result = await fetchLumarkInventory(parsed.crmUrl, parsed.channelHash);
+    items = result.items;
+    instances = result.instances;
+    message = `Conectado al CRM (${instances.length} instancia(s), ${items.length} propiedades sincronizadas).`;
+  } catch (err) {
+    message = `Hash guardado (${parsed.crmUrl}). Sincronización pendiente: ${err.message}`;
+  }
+
+  await writeLumarkConfig({
+    connected: true,
+    crmUrl: parsed.crmUrl,
+    channelHash: parsed.channelHash,
+    lastSync: new Date().toISOString(),
+    instances,
+    items
+  });
+  res.json({ ok: true, message, totalInstances: instances.length, totalItems: items.length, instances });
 });
 
 app.post('/api/integracion/sync', async (_req, res) => {
   const cfg = await readLumarkConfig();
-  if (!cfg.connected || !cfg.crmUrl || !cfg.apiKey) return res.status(400).json({ message: 'Conecta primero un token de Lumark.' });
+  const hash = cfg.channelHash || cfg.apiKey;
+  if (!cfg.connected || !cfg.crmUrl || !hash) {
+    return res.status(400).json({ message: 'Conecta primero un Hash de canal válido.' });
+  }
   try {
-    const items = await fetchLumarkInventory(cfg.crmUrl, cfg.apiKey);
-    await writeLumarkConfig({ ...cfg, lastSync: new Date().toISOString(), items });
-    res.json({ ok: true, message: `Inventario actualizado (${items.length} propiedades).` });
+    const { items, instances } = await fetchLumarkInventory(cfg.crmUrl, hash);
+    await writeLumarkConfig({ ...cfg, lastSync: new Date().toISOString(), instances, items });
+    res.json({
+      ok: true,
+      message: `Inventario sincronizado (${instances.length} instancia(s), ${items.length} propiedades).`,
+      totalInstances: instances.length,
+      totalItems: items.length,
+      instances
+    });
   } catch (err) {
-    res.status(502).json({ message: `No se pudo sincronizar con Lumark: ${err.message}` });
+    res.status(502).json({ message: `No se pudo sincronizar con el CRM: ${err.message}` });
   }
 });
 
 app.post('/api/integracion/disconnect', async (_req, res) => {
-  await writeLumarkConfig({ connected: false, crmUrl: '', apiKey: '', lastSync: null, items: [] });
-  res.json({ ok: true });
+  const cfg = await readLumarkConfig();
+  await writeLumarkConfig({
+    connected: false,
+    crmUrl: cfg.crmUrl || '',
+    channelHash: '',
+    lastSync: null,
+    instances: [],
+    items: []
+  });
+  res.json({ ok: true, message: 'Canal desconectado.' });
 });
 
 app.get('/api/inventario', async (_req, res) => {
@@ -225,10 +361,11 @@ app.get('/api/inventario', async (_req, res) => {
 
 app.get('/api/equipo', async (_req, res) => {
   const cfg = await readLumarkConfig();
-  if (cfg.connected && cfg.crmUrl && cfg.apiKey) {
+  const hash = cfg.channelHash || cfg.apiKey;
+  if (cfg.connected && cfg.crmUrl && hash) {
     try {
       const r = await fetch(`${cfg.crmUrl}/api/lumark-connect/v1/team`, {
-        headers: { Authorization: `Bearer ${cfg.apiKey}`, 'x-api-key': cfg.apiKey, Accept: 'application/json' },
+        headers: { Authorization: `Bearer ${hash}`, 'x-channel-hash': hash, 'x-api-key': hash, Accept: 'application/json' },
         signal: AbortSignal.timeout(8000)
       });
       if (r.ok) {
@@ -264,14 +401,16 @@ app.post('/api/contacto', async (req, res) => {
   const { nombre, telefono, correo, tipoCredito, presupuesto, zonaInteres } = req.body || {};
   if (!nombre || !correo) return res.status(400).json({ message: 'Nombre y correo son obligatorios.' });
   const cfg = await readLumarkConfig();
-  if (cfg.connected && cfg.crmUrl && cfg.apiKey) {
+  const hash = cfg.channelHash || cfg.apiKey;
+  if (cfg.connected && cfg.crmUrl && hash) {
     try {
       const r = await fetch(`${cfg.crmUrl}/api/lumark-connect/v1/contacts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${cfg.apiKey}`,
-          'x-api-key': cfg.apiKey
+          Authorization: `Bearer ${hash}`,
+          'x-channel-hash': hash,
+          'x-api-key': hash
         },
         body: JSON.stringify({
           name: nombre,
