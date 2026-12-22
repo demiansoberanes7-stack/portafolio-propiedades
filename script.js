@@ -96,6 +96,21 @@ if (watsiTabs.length) {
 
 const arrowIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>';
 const invGrid = document.getElementById('watsi-inventory-grid');
+fetch('/api/datos-contacto')
+  .then(r => r.ok ? r.json() : null)
+  .then(res => {
+    if (!res?.data) return;
+    const { telefono, correo, whatsapp, privacidad } = res.data;
+    const href = { telefono: `tel:${telefono.replace(/[^\d+]/g, '')}`, correo: `mailto:${correo}`, whatsapp, privacidad };
+    document.querySelectorAll('[data-contact]').forEach(link => {
+      const field = link.dataset.contact;
+      link.href = href[field];
+      // Los otros dos enlaces llevan un ícono o su propio texto.
+      if (field === 'telefono' || field === 'correo') link.textContent = res.data[field];
+    });
+  })
+  .catch(() => {});
+
 const INVENTORY_PAGE = 9;
 if (invGrid) {
   // `sendBeacon` sobrevive a que WhatsApp se abra en la misma pestaña del teléfono.

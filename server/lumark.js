@@ -4,8 +4,6 @@ import { createLock, dataPath, readJson, writeJson } from './store.js';
 
 const file = dataPath('.lumark-config.json');
 const lock = createLock();
-/** El enlace de WhatsApp que el sitio ya usaba, por si el CRM no informa un número. */
-const FALLBACK_WHATSAPP = 'https://wa.link/3eb1xh';
 const TEAM_TTL_MS = 5 * 60_000;
 let teamCache = null;
 
@@ -186,9 +184,8 @@ export async function setCrmUrl(crmUrl) {
 }
 
 /** Enlace que abre WhatsApp de la instancia principal con el mensaje escrito. */
-export function whatsappUrl(cfg, item) {
-  // El enlace de respaldo es corto y no admite texto.
-  if (!cfg.whatsapp) return FALLBACK_WHATSAPP;
+export function whatsappUrl(cfg, item, fallback) {
+  if (!cfg.whatsapp) return fallback;
   const message = `Hola, me interesa ${item.titulo} de ${item.instanceName}.`;
   return `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(message)}`;
 }

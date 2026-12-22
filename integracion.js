@@ -288,3 +288,31 @@ document.getElementById('save-redes-btn').addEventListener('click', async () => 
   }
   renderRedes();
 })();
+
+const contactForm = document.getElementById('contact-config');
+const contactStatus = document.getElementById('contact-status');
+const fillContact = data => Object.entries(data).forEach(([key, value]) => {
+  if (contactForm.elements[key]) contactForm.elements[key].value = value;
+});
+
+contactForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  contactStatus.textContent = 'Guardando...';
+  try {
+    const res = await fetch('/api/datos-contacto', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(contactForm)))
+    });
+    const data = await res.json();
+    contactStatus.textContent = data.message;
+    if (res.ok) fillContact(data.data);
+  } catch {
+    contactStatus.textContent = 'No se pudieron guardar los datos de contacto.';
+  }
+});
+
+fetch('/api/datos-contacto')
+  .then(res => res.json())
+  .then(res => fillContact(res.data))
+  .catch(() => { contactStatus.textContent = 'No se pudieron consultar los datos de contacto.'; });

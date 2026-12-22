@@ -89,7 +89,7 @@ after(async () => {
 
 test('el panel exige la contraseña y no expone archivos del servidor', async () => {
   for (const url of ['/integracion', '/integracion.html', '/api/integracion']) assert.equal((await call(url)).status, 401, url);
-  for (const url of ['/api/integracion/config', '/api/integracion/connect', '/api/integracion/sync', '/api/integracion/disconnect', '/api/servicios', '/api/redes']) {
+  for (const url of ['/api/integracion/config', '/api/integracion/connect', '/api/integracion/sync', '/api/integracion/disconnect', '/api/servicios', '/api/redes', '/api/datos-contacto']) {
     assert.equal((await call(url, { method: 'POST', body: {} })).status, 401, url);
   }
   // Variantes de la misma ruta que un servidor de estáticos también resolvería.
@@ -166,6 +166,20 @@ test('la selección se guarda en el CRM y los toques se cuentan', async () => {
   crm.mode = 'down';
   assert.equal((await put(change)).status, 502);
   crm.mode = 'ok';
+});
+
+test('los datos de contacto se editan en el panel y se validan', async () => {
+  const contact = { telefono: '+52 443 111 2233', correo: 'hola@arveo.test', whatsapp: '52 443 111 2233', privacidad: 'https://arveo.test/privacidad' };
+  for (const bad of [{ telefono: '123' }, { correo: 'mal' }, { whatsapp: 'https://malo.test' }, { whatsapp: '4431112233' }, { privacidad: 'javascript:alert(1)' }]) {
+    assert.equal((await admin('/api/datos-contacto', { ...contact, ...bad })).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await admin('/api/datos-contacto', contact)).status, 200);
+  assert.deepEqual((await call('/api/datos-contacto')).json.data, { ...contact, whatsapp: 'https://wa.me/524431112233' });
+  crm.whatsapp = '';
+  await admin('/api/integracion/sync', {});
+  assert.equal((await call('/api/inventario')).json.data[0].whatsapp, 'https://wa.me/524431112233');
+  crm.whatsapp = '5214430000000';
+  await admin('/api/integracion/sync', {});
 });
 
 test('valida el formulario y manda ambos tipos con el contrato del CRM', async () => {

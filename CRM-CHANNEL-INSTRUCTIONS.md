@@ -138,6 +138,7 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
 
 5. En «Qué se muestra en la web» se enciende o apaga cada instancia, propiedad o producto. La selección se guarda en el CRM (`GET` y `PUT /global-channel/selection`).
 6. Cada propiedad abre el WhatsApp de la instancia principal, que el CRM entrega en `whatsapp`. Si falta, se usa el enlace general del sitio.
+7. Teléfono, correo, WhatsApp general y aviso de privacidad se editan en «Datos de contacto de la web».
 
 Pruebas: `npm test`.
 

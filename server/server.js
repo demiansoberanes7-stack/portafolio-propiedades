@@ -15,6 +15,7 @@ import {
   ChannelRejectedError, channelSelection, connectChannel, disconnectChannel, fetchTeam, isLinked, maskHash,
   normalizeCrmUrl, parseChannelCredentials, readLumarkConfig, setCrmUrl, syncChannel, whatsappUrl
 } from './lumark.js';
+import { readContact, saveContact } from './contact.js';
 import { dataPath, writeJson } from './store.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,12 +67,15 @@ const matches = (property, query) => {
     && (!min || property.precio >= min) && (!max || (property.precio != null && property.precio <= max));
 };
 
-const withWhatsapp = cfg => cfg.items.map(item => ({ ...item, whatsapp: whatsappUrl(cfg, item) }));
+async function withWhatsapp(cfg) {
+  const { whatsapp } = await readContact();
+  return cfg.items.map(item => ({ ...item, whatsapp: whatsappUrl(cfg, item, whatsapp) }));
+}
 
 /** Con un canal vinculado manda el CRM; sin él, el catálogo de Door de siempre. */
 async function currentCatalog() {
   const cfg = await readLumarkConfig();
-  if (isLinked(cfg)) return { source: 'lumark', properties: withWhatsapp(cfg), fetchedAt: cfg.lastSync };
+  if (isLinked(cfg)) return { source: 'lumark', properties: await withWhatsapp(cfg), fetchedAt: cfg.lastSync };
   return { source: 'door', ...(await getProperties()) };
 }
 
@@ -293,7 +297,7 @@ app.get('/api/inventario', route(async (_req, res) => {
   const cfg = await readLumarkConfig();
   // Vinculado y sin propiedades (canal pausado, todo excluido): vacío, no los ejemplos.
   if (isLinked(cfg)) {
-    return res.json({ source: 'lumark', data: withWhatsapp(cfg) });
+    return res.json({ source: 'lumark', data: await withWhatsapp(cfg) });
   }
   res.json({
     source: 'default',
@@ -314,7 +318,7 @@ app.post('/api/clics', route(async (req, res) => {
 }));
 
 app.get('/api/equipo', route(async (_req, res) => {
-  const team = await fetchTeam();
+  const [team, contact] = await Promise.all([fetchTeam(), readContact()]);
   if (team.length) {
     return res.json({
       source: 'lumark',
@@ -322,8 +326,8 @@ app.get('/api/equipo', route(async (_req, res) => {
         id: member.id || `member-${index}`,
         nombre: member.name || 'Asesor Eleva',
         rol: member.role || 'Asesor Inmobiliario',
-        telefono: member.phone || '+52 443 474 4586',
-        correo: member.email || 'hola@grupo-eleva.mx',
+        telefono: member.phone || contact.telefono,
+        correo: member.email || contact.correo,
         foto: member.avatar || ''
       }))
     });
@@ -331,9 +335,9 @@ app.get('/api/equipo', route(async (_req, res) => {
   res.json({
     source: 'default',
     data: [
-      { id: '1', nombre: 'Dirección Comercial', rol: 'Administrador · Grupo Eleva', telefono: '+52 443 474 4586', correo: 'hola@grupo-eleva.mx', foto: '' },
-      { id: '2', nombre: 'Asesoría Preventa', rol: 'Asesor Inmobiliario', telefono: '+52 443 474 4586', correo: 'ventas@grupo-eleva.mx', foto: '' },
-      { id: '3', nombre: 'Atención a Inversionistas', rol: 'Asesor Patrimonial', telefono: '+52 443 474 4586', correo: 'inversion@grupo-eleva.mx', foto: '' }
+      { id: '1', nombre: 'Dirección Comercial', rol: 'Administrador · Grupo Eleva', telefono: contact.telefono, correo: contact.correo, foto: '' },
+      { id: '2', nombre: 'Asesoría Preventa', rol: 'Asesor Inmobiliario', telefono: contact.telefono, correo: contact.correo, foto: '' },
+      { id: '3', nombre: 'Atención a Inversionistas', rol: 'Asesor Patrimonial', telefono: contact.telefono, correo: contact.correo, foto: '' }
     ]
   });
 }));
@@ -390,6 +394,16 @@ app.post('/api/servicios', requireAdmin, route(async (req, res) => {
   if (!items) return res.status(400).json({ message: 'Formato inválido de servicios.' });
   await writeJson(serviciosConfigPath, items);
   res.json({ ok: true, message: `Catálogo guardado (${items.length} servicios).`, data: items });
+}));
+
+app.get('/api/datos-contacto', route(async (_req, res) => {
+  res.json({ data: await readContact() });
+}));
+
+app.post('/api/datos-contacto', requireAdmin, route(async (req, res) => {
+  const { contact, message } = await saveContact(req.body);
+  if (!contact) return res.status(400).json({ message });
+  res.json({ ok: true, message: 'Datos de contacto guardados. La web ya los muestra.', data: contact });
 }));
 
 app.get('/api/redes', route(async (_req, res) => {

@@ -121,6 +121,25 @@
 
     <section class="card">
       <div class="head">
+        <h1>Datos de contacto de la web</h1>
+      </div>
+      <p class="sub">Aparecen en la sección de contacto, el pie de página y el botón flotante de WhatsApp. Las propiedades abren el WhatsApp de la instancia principal; este solo se usa si el CRM no informa uno.</p>
+      <form id="contact-config">
+        <div class="row">
+          <div><label for="contact-telefono">Teléfono</label><input id="contact-telefono" name="telefono" type="tel" required></div>
+          <div><label for="contact-correo">Correo</label><input id="contact-correo" name="correo" type="email" required></div>
+          <div><label for="contact-whatsapp">WhatsApp general (número o enlace)</label><input id="contact-whatsapp" name="whatsapp" type="text" required></div>
+          <div><label for="contact-privacidad">Aviso de privacidad (enlace)</label><input id="contact-privacidad" name="privacidad" type="url" required></div>
+        </div>
+        <div class="actions" style="margin-top:18px">
+          <button type="submit" class="btn-primary">Guardar datos de contacto</button>
+        </div>
+        <p id="contact-status" class="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="head">
         <h1>Redes Sociales y Podcast (Menú principal)</h1>
         <button type="button" id="add-red-btn" class="btn-secondary">+ Agregar red</button>
       </div>
