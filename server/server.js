@@ -436,32 +436,66 @@ app.get('/api/equipo', async (_req, res) => {
 });
 
 app.post('/api/contacto', async (req, res) => {
-  const { nombre, telefono, correo, tipoCredito, presupuesto, zonaInteres } = req.body || {};
-  if (!nombre || !correo) return res.status(400).json({ message: 'Nombre y correo son obligatorios.' });
+  const {
+    tipoFormulario,
+    nombre,
+    telefono,
+    correo,
+    tipoCredito,
+    presupuesto,
+    zonaInteres,
+    detalleAsesoria
+  } = req.body || {};
+
+  const isServicios = tipoFormulario === 'servicios' || Boolean(detalleAsesoria);
+  if (!nombre || (!telefono && !correo)) {
+    return res.status(400).json({ message: 'Nombre y número de contacto son obligatorios.' });
+  }
+
   const cfg = await readLumarkConfig();
   const key = cfg.channelKey || cfg.channelHash || cfg.apiKey;
   if (cfg.connected && cfg.crmUrl && key) {
+    const leadPayload = {
+      name: nombre,
+      phone: telefono || '',
+      email: correo || '',
+      leadType: isServicios ? 'asesoria_gratuita' : 'propiedad',
+      notes: isServicios ? (detalleAsesoria || '') : '',
+      creditType: isServicios ? '' : (tipoCredito || ''),
+      budget: isServicios ? '' : (presupuesto || ''),
+      zoneOfInterest: isServicios ? '' : (zonaInteres || ''),
+      source: isServicios ? 'landing-asesoria-gratuita' : 'landing-grupo-eleva'
+    };
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${key}`,
+      'x-channel-key': key,
+      'x-channel-password': cfg.channelPassword || '',
+      'x-site-origin': config.publicOrigin || ''
+    };
+
     try {
-      const r = await fetch(`${cfg.crmUrl}/api/lumark-connect/v1/contacts`, {
+      let r = await fetch(`${cfg.crmUrl}/api/lumark-connect/v1/clients`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${key}`,
-          'x-channel-key': key,
-          'x-channel-password': cfg.channelPassword || ''
-        },
-        body: JSON.stringify({
-          name: nombre,
-          phone: telefono,
-          email: correo,
-          creditType: tipoCredito,
-          budget: presupuesto,
-          zoneOfInterest: zonaInteres,
-          source: 'landing-grupo-eleva'
-        }),
+        headers,
+        body: JSON.stringify(leadPayload),
         signal: AbortSignal.timeout(8000)
       });
-      if (r.ok) return res.json({ ok: true, synced: true, message: 'Gracias. Tus datos se registraron en nuestro CRM.' });
+      if (r.status === 404) {
+        r = await fetch(`${cfg.crmUrl}/api/lumark-connect/v1/contacts`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(leadPayload),
+          signal: AbortSignal.timeout(8000)
+        });
+      }
+      if (r.ok) {
+        return res.json({
+          ok: true,
+          synced: true,
+          message: 'Gracias. Tu registro quedó guardado automáticamente en nuestro CRM.'
+        });
+      }
     } catch { /* fallback to local confirmation */ }
   }
   res.json({ ok: true, synced: false, message: 'Gracias. Tu solicitud fue recibida y un asesor te contactará.' });

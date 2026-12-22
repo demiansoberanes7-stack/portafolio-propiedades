@@ -110,7 +110,20 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
 
 ### Endpoints complementarios
 - **`GET /api/lumark-connect/v1/team`**: Lista de asesores.
-- **`POST /api/lumark-connect/v1/contacts`**: Registro de prospectos del formulario web.
+- **`POST /api/lumark-connect/v1/clients`** (y respaldo `/contacts`): Registra automáticamente los leads de **ambos formularios** (Propiedades y Asesoría Gratuita) directamente en el módulo de **Clientes** del CRM:
+  ```json
+  {
+    "name": "Nombre del prospecto",
+    "phone": "+52 443 000 0000",
+    "email": "opcional@correo.com",
+    "leadType": "propiedad | asesoria_gratuita",
+    "notes": "Para qué necesita la asesoría gratuita (si aplica)",
+    "creditType": "Bancario / Hipotecario",
+    "budget": "$2.5M - $4.0M MXN",
+    "zoneOfInterest": "Morelia",
+    "source": "landing-grupo-eleva | landing-asesoria-gratuita"
+  }
+  ```
 
 ---
 

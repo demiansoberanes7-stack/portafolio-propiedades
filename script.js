@@ -62,11 +62,13 @@ if (watsiTabs.length) {
       // Switch contact form between Propiedades and Servicios (Asesorías gratuitas)
       const propFields = document.querySelector('.property-only-fields');
       const srvFields = document.querySelector('.service-only-fields');
+      const tipoFormInput = document.getElementById('tipo-formulario');
       const contactEyebrow = document.getElementById('contact-eyebrow');
       const contactTitle = document.getElementById('contact-title');
       const contactNote = document.getElementById('contact-note');
       const contactBtnText = document.getElementById('contact-submit-text');
 
+      if (tipoFormInput) tipoFormInput.value = isDesarrollos ? 'servicios' : 'propiedades';
       if (propFields && srvFields) {
         propFields.classList.toggle('is-hidden', isDesarrollos);
         srvFields.classList.toggle('is-hidden', !isDesarrollos);
@@ -75,12 +77,10 @@ if (watsiTabs.length) {
           if (!isDesarrollos) el.setAttribute('required', '');
           else el.removeAttribute('required');
         });
-        srvFields.querySelectorAll('select, textarea').forEach(el => {
+        srvFields.querySelectorAll('input, select, textarea').forEach(el => {
           el.disabled = !isDesarrollos;
-          if (el.tagName === 'SELECT') {
-            if (isDesarrollos) el.setAttribute('required', '');
-            else el.removeAttribute('required');
-          }
+          if (isDesarrollos) el.setAttribute('required', '');
+          else el.removeAttribute('required');
         });
       }
       if (contactEyebrow) contactEyebrow.textContent = isDesarrollos ? 'ASESORÍA GRATUITA' : 'HABLEMOS';
