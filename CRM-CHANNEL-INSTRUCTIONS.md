@@ -138,10 +138,11 @@ Debe consultar **todas las instancias activas** del CRM y devolver:
 
 1. `crm.js` tiene la dirección del CRM (`CRM_URL`). Es lo único que se configura en el código.
 2. En el CRM, crea la conexión con la dirección completa del sitio, por ejemplo `https://usuario.github.io/portafolio-propiedades/`. Si el sitio cambia de dominio, crea otra conexión con la nueva dirección.
-3. Abre `integracion.html` y entra con la clave y la contraseña. Quedan solo en esa pestaña y nunca se publican.
-4. En «Qué se muestra en la web» se enciende o apaga cada instancia, propiedad o producto. Teléfono, correo, WhatsApp general, aviso de privacidad, redes y servicios se editan ahí mismo. Todo se guarda en el CRM.
-5. Cada propiedad abre el WhatsApp de la instancia principal. Si el CRM no tiene uno conectado, se usa el WhatsApp general.
-6. Si la conexión está pausada, la web no muestra propiedades. Si el CRM no responde, la portada y el formulario ofrecen WhatsApp, y el catálogo muestra el de Door.
+3. En la misma pantalla del CRM abre «Contacto y redes» y guarda el WhatsApp y las redes que muestra la web. Lo que quede vacío en contacto usa el dato de `crm.js`.
+4. Opcional: abre `integracion.html` y entra con la clave y la contraseña. Quedan solo en esa pestaña y nunca se publican.
+5. En «Qué se muestra en la web» se enciende o apaga cada instancia, propiedad o producto. Teléfono, correo, WhatsApp general, aviso de privacidad, redes y servicios se editan ahí mismo. Todo se guarda en el CRM.
+6. Cada propiedad abre el WhatsApp guardado en «Contacto y redes»; sin él, el conectado en la instancia principal, y si no hay, el general de `crm.js`.
+7. Si la conexión está pausada, la web no muestra propiedades. Si el CRM no responde, la portada y el formulario ofrecen WhatsApp, y el catálogo muestra el de Door.
 
 Pruebas: `npm test`.
 

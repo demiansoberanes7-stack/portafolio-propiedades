@@ -5,7 +5,10 @@
 const CRM_URL = 'https://lumarketing.digital';
 const SITE_API = `${CRM_URL}/api/lumark-connect/v1/site`;
 
-/** Se usan hasta que el administrador guarde otros en el panel de integración. */
+/**
+ * Se usan hasta que el administrador guarde otros en el CRM (Ajustes › Monitoreo web ›
+ * Contacto y redes) o en el panel de integración. Un servicio sin WhatsApp propio usa el general.
+ */
 const SITE_DEFAULTS = {
   contacto: {
     telefono: '+52 443 474 4586',
@@ -26,24 +29,21 @@ const SITE_DEFAULTS = {
       titulo: 'Campañas de Meta Business',
       descripcion: 'Segmentación estratégica y anuncios en Facebook e Instagram para generar prospectos calificados.',
       costo: 'Desde $4,500 MXN / mes',
-      cta: 'Cotizar campaña ↗',
-      whatsapp: 'https://wa.link/3eb1xh'
+      cta: 'Cotizar campaña ↗'
     },
     {
       foto: 'assets/srv-web.png',
       titulo: 'Desarrollo Web',
       descripcion: 'Sitios web, landing pages y portafolios inmobiliarios de alto impacto conectados a tu CRM.',
       costo: 'Desde $8,500 MXN',
-      cta: 'Cotizar sitio web ↗',
-      whatsapp: 'https://wa.link/3eb1xh'
+      cta: 'Cotizar sitio web ↗'
     },
     {
       foto: 'assets/srv-content.png',
       titulo: 'Producción de Contenidos',
       descripcion: 'Fotografía, video vertical, recorridos y piezas creativas diseñadas para convertir.',
       costo: 'A medida',
-      cta: 'Agendar producción ↗',
-      whatsapp: 'https://wa.link/3eb1xh'
+      cta: 'Agendar producción ↗'
     }
   ]
 };
@@ -60,6 +60,11 @@ function safeUrl(value, fallback = '') {
   }
 }
 
+/** Lo guardado reemplaza cada sección; en contacto, dato por dato. */
+function withDefaults(settings) {
+  return { ...SITE_DEFAULTS, ...settings, contacto: { ...SITE_DEFAULTS.contacto, ...settings?.contacto } };
+}
+
 /**
  * `estado`: "conectado", "pausado" (lo apagó el administrador) o "sin-conexion"
  * (el CRM no respondió o todavía no tiene registrado este sitio).
@@ -71,7 +76,7 @@ async function loadSite() {
     const body = await response.json();
     if (body?.error?.code === 'channel_inactive') return { ...site, estado: 'pausado' };
     if (!response.ok || !Array.isArray(body?.instances)) return site;
-    const settings = { ...SITE_DEFAULTS, ...body.settings };
+    const settings = withDefaults(body.settings);
     return {
       ...settings,
       estado: 'conectado',
@@ -99,7 +104,7 @@ function toCard(item, instance, whatsapp, contacto) {
     banos: item.banos,
     construccion_m2: item.construccion_m2,
     imagen: safeUrl(item.image, 'assets/hero.png'),
-    // Atiende la instancia principal; sin su número, el WhatsApp general del sitio.
+    // El número elegido en el CRM; si es un enlace corto o no hay, el WhatsApp general del sitio.
     whatsapp: whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : safeUrl(contacto.whatsapp)
   };
 }

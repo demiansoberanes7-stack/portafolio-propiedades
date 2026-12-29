@@ -65,14 +65,14 @@ function renderPanel(data) {
   document.getElementById('meta-instances').textContent = data.instances.length;
   document.getElementById('meta-total').textContent = data.instances.flatMap(instance => instance.properties).filter(item => item.included).length;
   document.getElementById('whatsapp-note').textContent = data.whatsapp
-    ? `Los toques en las propiedades abren el WhatsApp +${data.whatsapp}, el de la instancia principal.`
-    : 'La instancia principal no tiene un WhatsApp conectado en el CRM: los toques abren el WhatsApp general de esta página, sin mensaje escrito.';
+    ? `Los toques en las propiedades abren el WhatsApp +${data.whatsapp}.`
+    : 'Los toques en las propiedades abren el enlace de WhatsApp general, sin mensaje escrito. Para que lleven el nombre de la propiedad, guarda un número en lugar de un enlace corto.';
   renderSelection(data.instances);
 }
 
 /** Llena los formularios solo al entrar: guardar una sección no borra lo escrito en otra. */
 function fillForms(settings) {
-  const current = { ...SITE_DEFAULTS, ...settings };
+  const current = withDefaults(settings);
   Object.entries(current.contacto).forEach(([key, value]) => { contactForm.elements[key].value = value; });
   redes = current.redes.map(red => ({ ...red }));
   servicios = current.servicios.map(servicio => ({ ...servicio }));
@@ -156,7 +156,7 @@ const contactForm = document.getElementById('contact-config');
 contactForm.addEventListener('submit', async event => {
   event.preventDefault();
   const saved = await saveSettings({ contacto: Object.fromEntries(new FormData(contactForm)) }, document.getElementById('contact-status'));
-  if (saved) contactForm.elements.whatsapp.value = saved.contacto.whatsapp;
+  if (saved) contactForm.elements.whatsapp.value = saved.contacto.whatsapp || '';
 });
 
 const redesList = document.getElementById('redes-list');
@@ -215,7 +215,7 @@ function renderServicios() {
         <div><label>Texto del CTA</label><input data-idx="${idx}" data-key="cta" value="${esc(s.cta)}" placeholder="Cotizar servicio ↗"></div>
       </div>
       <div class="row" style="align-items:end">
-        <div><label>Vínculo de WhatsApp</label><input data-idx="${idx}" data-key="whatsapp" value="${esc(s.whatsapp)}" placeholder="https://wa.link/3eb1xh"></div>
+        <div><label>Vínculo de WhatsApp</label><input data-idx="${idx}" data-key="whatsapp" value="${esc(s.whatsapp)}" placeholder="Vacío: usa el WhatsApp general"></div>
         <div style="margin-bottom:16px"><button type="button" class="btn-danger" data-remove-srv="${idx}">Eliminar</button></div>
       </div>
     </div>
@@ -235,7 +235,7 @@ const removeSrv = (idx) => {
 };
 
 document.getElementById('add-srv-btn').addEventListener('click', () => {
-  servicios.push({ foto: 'assets/preventa.png', titulo: '', descripcion: '', costo: '', cta: 'Solicitar información ↗', whatsapp: 'https://wa.link/3eb1xh' });
+  servicios.push({ foto: 'assets/preventa.png', titulo: '', descripcion: '', costo: '', cta: 'Solicitar información ↗', whatsapp: '' });
   renderServicios();
 });
 

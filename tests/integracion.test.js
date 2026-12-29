@@ -63,6 +63,14 @@ test('lo guardado en el panel reemplaza lo predeterminado por sección', async (
   assert.equal(site.servicios.length, 3);
 });
 
+test('un solo dato de contacto guardado no borra los demás', async () => {
+  const site = await load(200, { ...inventory, settings: { contacto: { whatsapp: 'https://wa.me/524431112233' } } });
+  assert.equal(site.contacto.whatsapp, 'https://wa.me/524431112233');
+  assert.equal(site.contacto.correo, 'hola@grupo-eleva.mx');
+  // Los servicios sin WhatsApp propio abren el general.
+  assert.ok(site.servicios.every(servicio => !servicio.whatsapp));
+});
+
 test('distingue el canal pausado de un CRM sin respuesta', async () => {
   const paused = await load(403, { error: { code: 'channel_inactive' } });
   assert.deepEqual([paused.estado, paused.items.length], ['pausado', 0]);

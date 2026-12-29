@@ -147,13 +147,23 @@ const menu = document.querySelector('.nav');
 document.querySelector('.menu-toggle').addEventListener('click', (event) => { const open = menu.classList.toggle('open'); event.currentTarget.setAttribute('aria-expanded', open); });
 menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.classList.remove('open'); });
 
+// Menú y pie de página muestran las mismas redes. En el pie, las conocidas conservan su ícono.
 const navSocialLinks = document.getElementById('nav-social-links');
-if (navSocialLinks) {
+const footerSocialLinks = document.getElementById('footer-social-links');
+if (navSocialLinks || footerSocialLinks) {
+  const icons = new Map([...(footerSocialLinks?.querySelectorAll('a') ?? [])]
+    .map(link => [link.textContent.trim().toLowerCase(), link.querySelector('svg')?.outerHTML ?? '']));
   sitePromise.then(({ redes }) => {
-    navSocialLinks.innerHTML = redes
-      .filter(red => red.nombre && safeUrl(red.url))
-      .map(red => `<a href="${esc(red.url)}" target="_blank" rel="noreferrer">${esc(red.nombre)}</a>`)
-      .join('');
+    const links = redes.filter(red => red.nombre && safeUrl(red.url));
+    if (navSocialLinks) {
+      navSocialLinks.innerHTML = links
+        .map(red => `<a href="${esc(red.url)}" target="_blank" rel="noreferrer">${esc(red.nombre)}</a>`).join('');
+    }
+    if (footerSocialLinks) {
+      footerSocialLinks.innerHTML = links
+        .map(red => `<a class="footer-social" href="${esc(red.url)}" target="_blank" rel="noreferrer">${icons.get(red.nombre.trim().toLowerCase()) ?? ''} ${esc(red.nombre)}</a>`).join('');
+      footerSocialLinks.parentElement.hidden = !links.length;
+    }
   });
 }
 
